@@ -198,6 +198,14 @@ describe("translator placement", () => {
 })
 
 describe("theme switch", () => {
+  it("keeps the public theme toggle's server and hydration labels in sync", () => {
+    const toggle = read("components/layout/theme-toggle.tsx")
+    expect(toggle).toContain("useSyncExternalStore")
+    expect(toggle).toContain("const mountedServerSnapshot = () => false")
+    expect(toggle).toContain("const isDark = mounted && resolvedTheme === \"dark\"")
+    expect(toggle).toContain("aria-label={`Switch to ${isDark ? \"light\" : \"dark\"} theme`}")
+  })
+
   it("shows both icons and animates the change", () => {
     const source = read("components/theme-switch.tsx")
     expect(source).toContain("<Sun")
