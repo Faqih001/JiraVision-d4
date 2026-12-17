@@ -62,6 +62,21 @@ describe("the assistant page's ?q= deep link", () => {
     // handleSend is the input's handler; it delegates rather than carrying its own fetch.
     expect(client().match(/fetch\("\/api\/assistant\/workspace"/gu)).toHaveLength(1)
   })
+
+  it("scrolls the chat viewport without moving the whole page", () => {
+    expect(client()).toMatch(
+      /querySelector<HTMLDivElement>\(\s*"\[data-radix-scroll-area-viewport\]"\s*,?\s*\)/u,
+    )
+    expect(client()).toContain("viewport?.scrollTo({ top: viewport.scrollHeight, behavior: \"smooth\" })")
+    expect(client()).not.toContain("scrollIntoView")
+  })
+})
+
+describe("assistant thread list", () => {
+  it("correlates message counts against the UUID thread id, not the inner serial id", () => {
+    const route = codeOnly(src("app/api/assistant/workspace/threads/route.ts"))
+    expect(route).toContain('"assistant_messages"."thread_id" = "assistant_threads"."id"')
+  })
 })
 
 describe("the two entry points that pre-scope a question", () => {

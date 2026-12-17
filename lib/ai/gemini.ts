@@ -150,8 +150,7 @@ async function discoverModel(): Promise<string> {
   const textCapable = models.filter(
     (m: any) =>
       m.supportedGenerationMethods?.includes("generateContent") &&
-      !m.name.includes("vision") &&
-      !m.name.includes("embedding"),
+      !/(vision|embedding|tts|audio|image)/i.test(m.name),
   )
 
   // Cold start with no GEMINI_MODEL: prefer a flash-class model. Discovery used to take the first

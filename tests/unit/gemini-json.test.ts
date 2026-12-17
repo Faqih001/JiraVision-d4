@@ -83,6 +83,36 @@ describe("computeAttemptMs", () => {
 })
 
 describe("geminiJson truncation detection", () => {
+  it("chooses a text model instead of an audio/TTS generation model", async () => {
+    delete process.env.GEMINI_MODEL
+    const queue = [
+      new Response(
+        JSON.stringify({
+          models: [
+            {
+              name: "models/gemini-2.5-flash-preview-tts",
+              supportedGenerationMethods: ["generateContent"],
+            },
+            {
+              name: "models/gemini-2.5-flash",
+              supportedGenerationMethods: ["generateContent"],
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+      jsonReply('{"a":42}', "STOP"),
+    ]
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      queue.shift() ?? new Response("no reply queued", { status: 500 }),
+    )
+    vi.stubGlobal("fetch", fetchMock)
+
+    await geminiJson({ contents: [{ text: "x" }], responseSchema: schema }, identity)
+
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain("/models/gemini-2.5-flash:generateContent")
+  })
+
   it("tags a MAX_TOKENS finish as badjson/truncated, distinct from a parse failure", async () => {
     stubFetch(jsonReply('{"a":1,"b":', "MAX_TOKENS", { thoughtsTokenCount: 8000 }))
     await expect(

@@ -24,9 +24,9 @@ export async function GET() {
         createdAt: assistantThreads.createdAt,
         updatedAt: assistantThreads.updatedAt,
         messageCount: sql<number>`(
-          SELECT COUNT(*) 
+          SELECT COUNT(*)::int
           FROM ${assistantMessages} 
-          WHERE ${assistantMessages.threadId} = ${assistantThreads.id}
+          WHERE "assistant_messages"."thread_id" = "assistant_threads"."id"
         )`,
       })
       .from(assistantThreads)

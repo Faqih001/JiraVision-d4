@@ -39,7 +39,7 @@ export default function AssistantClient() {
   const [isLoading, setIsLoading] = useState(false)
   const [isThreadsLoading, setIsThreadsLoading] = useState(true)
 
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const chatScrollAreaRef = useRef<HTMLDivElement>(null)
   const autoSentRef = useRef(false)
 
   // Load threads on mount
@@ -56,8 +56,11 @@ export default function AssistantClient() {
 
   // Scroll to bottom on new messages
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
-  }, [messages])
+    const viewport = chatScrollAreaRef.current?.querySelector<HTMLDivElement>(
+      "[data-radix-scroll-area-viewport]",
+    )
+    viewport?.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" })
+  }, [messages, isLoading])
 
   const sendQuestion = useCallback(
     async (question: string) => {
@@ -148,14 +151,15 @@ export default function AssistantClient() {
       setIsThreadsLoading(true)
       const res = await fetch("/api/assistant/workspace/threads")
       const json = await res.json()
-      if (json.success) {
-        setThreads(json.data.threads)
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to load conversation threads")
       }
+      setThreads(json.data.threads)
     } catch (error) {
       console.error("Failed to load threads:", error)
       toast({
         title: "Error",
-        description: "Failed to load conversation threads",
+        description: error instanceof Error ? error.message : "Failed to load conversation threads",
         variant: "destructive",
       })
     } finally {
@@ -218,7 +222,7 @@ export default function AssistantClient() {
     <div className="container mx-auto py-6 px-4 max-w-7xl">
       <div className="grid min-w-0 grid-cols-1 gap-4 lg:h-[calc(100vh-12rem)] lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] lg:gap-6">
         {/* Sidebar: Thread list */}
-        <Card className="p-4 flex flex-col">
+        <Card className="flex min-h-0 flex-col p-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">Conversations</h2>
             <Button size="sm" variant="outline" onClick={handleNewThread}>
@@ -279,7 +283,7 @@ export default function AssistantClient() {
         </Card>
 
         {/* Main: Chat interface */}
-        <Card className="flex flex-col">
+        <Card className="flex min-h-0 flex-col">
           <div className="p-4 border-b">
             <h1 className="text-xl font-semibold flex items-center gap-2">
               <Bot className="h-5 w-5" />
@@ -290,7 +294,7 @@ export default function AssistantClient() {
             </p>
           </div>
 
-          <ScrollArea className="flex-1 p-4">
+          <ScrollArea ref={chatScrollAreaRef} className="min-h-0 flex-1 p-4">
             {messages.length === 0 ? (
               <div className="text-center py-12">
                 <Bot className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
@@ -356,7 +360,6 @@ export default function AssistantClient() {
                     </div>
                   </div>
                 )}
-                <div ref={messagesEndRef} />
               </div>
             )}
           </ScrollArea>
