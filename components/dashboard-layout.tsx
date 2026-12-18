@@ -597,7 +597,7 @@ export default function DashboardLayout({
       {/* Sidebar - Always visible on desktop, toggleable on mobile */}
       <aside
         className={cn(
-          "jv-dashboard-sidebar fixed inset-y-3 left-3 z-50 flex h-[calc(100vh-1.5rem)] flex-col rounded-[1.25rem] border transition-all duration-300 ease-in-out lg:relative lg:inset-auto lg:h-full",
+          "jv-dashboard-sidebar fixed inset-y-3 left-3 z-50 flex h-[calc(100vh-1.5rem)] shrink-0 flex-col rounded-[1.25rem] border transition-all duration-300 ease-in-out lg:relative lg:inset-auto lg:h-full",
           mobileSidebarOpen && sidebarUsesOverlay ? "w-[250px]" : sidebarCollapsed ? "w-[70px]" : "w-[250px]",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
@@ -647,7 +647,7 @@ export default function DashboardLayout({
                         title={sidebarCollapsed ? item.title : undefined}
                       >
                         <div className="relative">
-                          <span className={cn("text-current", item.active && "text-primary")}>{item.icon}</span>
+                          <span className="text-current">{item.icon}</span>
                           {sidebarCollapsed && count ? (
                             <Badge
                               aria-hidden="true"
