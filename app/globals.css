@@ -277,6 +277,117 @@
  * Each variant has a dark-mode counterpart; all stay well under text contrast.
  * ------------------------------------------------------------------------- */
 @layer utilities {
+  .jv-dashboard-shell {
+    background:
+      radial-gradient(ellipse at 85% 0%, hsl(var(--accent) / 0.08), transparent 34rem),
+      hsl(var(--surface));
+  }
+
+  .jv-dashboard-sidebar {
+    color: hsl(45 27% 96%);
+    border-color: hsl(45 27% 96% / 0.1);
+    background:
+      radial-gradient(ellipse at 8% 0%, hsl(148 25% 68% / 0.16), transparent 55%),
+      linear-gradient(160deg, hsl(160 22% 23%), hsl(160 25% 15%));
+    box-shadow: 0 16px 38px hsl(40 9% 10% / 0.14);
+  }
+
+  .dark .jv-dashboard-sidebar {
+    background:
+      radial-gradient(ellipse at 8% 0%, hsl(148 25% 68% / 0.12), transparent 55%),
+      linear-gradient(160deg, hsl(160 20% 19%), hsl(160 24% 12%));
+    box-shadow: 0 16px 38px hsl(0 0% 0% / 0.3);
+  }
+
+  .jv-dashboard-sidebar-header,
+  .jv-dashboard-sidebar-footer {
+    border-color: hsl(45 27% 96% / 0.12);
+  }
+
+  .jv-dashboard-brand {
+    color: hsl(45 27% 96%);
+    text-decoration: none;
+  }
+
+  .jv-dashboard-nav-label {
+    color: hsl(45 20% 82% / 0.62);
+  }
+
+  .jv-dashboard-nav-link {
+    color: hsl(45 22% 91% / 0.78);
+    text-decoration: none;
+  }
+
+  .jv-dashboard-nav-link:hover {
+    color: hsl(45 27% 98%);
+    background: hsl(45 27% 96% / 0.08);
+  }
+
+  .jv-dashboard-nav-link.is-active {
+    color: hsl(45 27% 98%);
+    background: hsl(45 27% 96% / 0.13);
+    box-shadow: inset 2px 0 hsl(148 25% 68% / 0.9);
+  }
+
+  .jv-dashboard-nav-link:focus-visible,
+  .jv-dashboard-brand:focus-visible {
+    outline: 2px solid hsl(148 25% 76%);
+    outline-offset: 2px;
+  }
+
+  .jv-dashboard-logout {
+    color: hsl(8 60% 83%);
+    background: hsl(8 45% 45% / 0.14);
+  }
+
+  .jv-dashboard-logout:hover {
+    color: hsl(45 27% 98%);
+    background: hsl(8 48% 46% / 0.3);
+  }
+
+  .jv-dashboard-header {
+    border-color: hsl(var(--border) / 0.85);
+    background: hsl(var(--card) / 0.94);
+    box-shadow: 0 5px 20px hsl(40 9% 10% / 0.055);
+    backdrop-filter: blur(16px);
+  }
+
+  .jv-dashboard-search-input {
+    border-color: hsl(var(--border) / 0.8);
+  }
+
+  .jv-dashboard-page {
+    background:
+      radial-gradient(ellipse at 2% 0%, hsl(var(--primary) / 0.035), transparent 42%),
+      hsl(var(--background));
+  }
+
+  .jv-dashboard-content > h1 {
+    margin-bottom: 0.6rem;
+    color: hsl(var(--foreground));
+    font-size: clamp(1.45rem, 2vw, 1.8rem);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+  }
+
+  .jv-dashboard-content [data-slot="card"] {
+    overflow: hidden;
+    border-color: hsl(var(--border) / 0.85);
+    border-radius: 1rem;
+    box-shadow: 0 2px 8px hsl(40 9% 10% / 0.035);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .jv-dashboard-content [data-slot="card"]:hover {
+    border-color: hsl(var(--border));
+    box-shadow: 0 5px 16px hsl(40 9% 10% / 0.055);
+  }
+
+  .dark .jv-dashboard-content [data-slot="card"] {
+    box-shadow: 0 2px 8px hsl(0 0% 0% / 0.12);
+  }
+
   /*
    * Dashboard pages are composed by many route-local components. Keep every route
    * inside the shell's available width, and allow grid children to shrink before
