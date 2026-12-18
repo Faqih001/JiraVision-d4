@@ -1347,7 +1347,7 @@ function KanbanBoard() {
                 <BoardWindowSegment
                   value={doneWindow}
                   onChange={goToWindow}
-                  className="w-full justify-between"
+                  className="w-fit"
                 />
                 {doneWindow === "day" ? (
                   <Tabs
