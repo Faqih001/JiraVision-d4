@@ -726,7 +726,7 @@ export default function DashboardLayout({
                 <ChevronDown className="h-5 w-5 -rotate-90" />
               )}
             </Button>
-            <div className="hidden min-w-0 flex-col leading-tight lg:flex">
+            <div className="hidden min-w-0 flex-col leading-tight xl:flex">
               <span className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 {activeCategory?.title ?? "Workspace"}
               </span>
@@ -746,8 +746,8 @@ export default function DashboardLayout({
               className={cn(
                 "jv-dashboard-search relative flex min-w-0 items-center transition-[width] duration-200",
                 searchFocused
-                  ? "w-[min(52vw,22rem)] sm:w-[min(42vw,25rem)]"
-                  : "w-[min(44vw,18rem)] sm:w-[min(34vw,20rem)]",
+                  ? "w-[min(52vw,22rem)] sm:w-[min(42vw,25rem)] lg:w-[min(20vw,14rem)] xl:w-[min(30vw,22rem)]"
+                  : "w-[min(44vw,18rem)] sm:w-[min(34vw,20rem)] lg:w-[min(20vw,13rem)] xl:w-[min(34vw,20rem)]",
               )}
             >
               <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />

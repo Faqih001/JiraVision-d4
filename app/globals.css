@@ -304,6 +304,15 @@
     border-color: hsl(45 27% 96% / 0.12);
   }
 
+  .jv-dashboard-sidebar button {
+    color: hsl(45 27% 96% / 0.82);
+  }
+
+  .jv-dashboard-sidebar button:hover {
+    color: hsl(45 27% 98%);
+    background-color: hsl(45 27% 96% / 0.09);
+  }
+
   .jv-dashboard-brand {
     color: hsl(45 27% 96%);
     text-decoration: none;
@@ -372,7 +381,6 @@
   }
 
   .jv-dashboard-content [data-slot="card"] {
-    overflow: hidden;
     border-color: hsl(var(--border) / 0.85);
     border-radius: 1rem;
     box-shadow: 0 2px 8px hsl(40 9% 10% / 0.035);
