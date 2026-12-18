@@ -365,13 +365,14 @@
   }
 
   .jv-dashboard-logout {
-    color: hsl(8 60% 83%);
-    background: hsl(8 45% 45% / 0.14);
+    color: hsl(43 76% 82%);
+    border: 1px solid hsl(43 85% 72% / 0.18);
+    background: hsl(43 80% 45% / 0.24);
   }
 
   .jv-dashboard-logout:hover {
     color: hsl(45 27% 98%);
-    background: hsl(8 48% 46% / 0.3);
+    background: hsl(43 80% 45% / 0.36);
   }
 
   .jv-dashboard-header {

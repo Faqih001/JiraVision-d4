@@ -4,7 +4,7 @@ export const MONTH_WEEKS = [1, 2, 3, 4] as const
 export type MonthWeek = (typeof MONTH_WEEKS)[number]
 
 export function isMonthWeek(value: number): value is MonthWeek {
-  return MONTH_WEEKS.includes(value as MonthWeek)
+  return MONTH_WEEKS.some((week) => week === value)
 }
 
 function dayParts(dayIso: string): { year: number; month: number; day: number } {

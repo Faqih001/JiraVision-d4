@@ -79,7 +79,7 @@ import { cn } from "@/lib/utils"
 import {
   AXIS,
   AvatarCircle,
-  BoardWindowSegment,
+  DoneWindowSegment as BoardWindowSegment,
   EmptyNote,
   PRIORITIES,
   PriorityPill,

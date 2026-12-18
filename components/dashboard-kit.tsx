@@ -185,7 +185,7 @@ export function EmptyNote({ children }: { children: React.ReactNode }) {
  *
  * One component keeps the board's shared time-window control consistent across every status.
  */
-export function BoardWindowSegment({
+export function DoneWindowSegment({
   value,
   onChange,
   className,
