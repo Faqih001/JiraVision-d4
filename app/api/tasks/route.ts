@@ -9,7 +9,7 @@ import { memberDisciplineDefault } from "@/lib/worklog/member-discipline"
 import { captureTaskBirths } from "@/lib/worklog/capture"
 import { generateInitialInstances } from "@/lib/data-access-task-instances"
 import { loadVisibleMemberIds } from "@/lib/organizations"
-import { localDay } from "@/lib/worklog/local-day"
+import { isIsoDate, localDay, rangeBoundsUtc } from "@/lib/worklog/local-day"
 import { isScheduleRow, occurrencesForDay } from "@/lib/tasks/day-occurrence"
 import { resolveBoardDay } from "@/lib/tasks/board-day"
 import { isCompletedTaskStatus } from "@/lib/tasks/statuses"
@@ -55,6 +55,38 @@ export async function GET(request: Request) {
     // the query string's: a parameter that could choose a zone could choose which cards another
     // member's board hides.
     const doneWindow = resolveDoneWindow(searchParams.get("doneWindow"))
+    const doneFrom = searchParams.get("doneFrom")
+    const doneTo = searchParams.get("doneTo")
+    if (
+      doneFrom !== null &&
+      doneTo !== null &&
+      doneWindow === "week" &&
+      isIsoDate(doneFrom) &&
+      isIsoDate(doneTo) &&
+      doneFrom <= doneTo
+    ) {
+      const bounds = rangeBoundsUtc(doneFrom, doneTo, session?.timezone)
+      const doneBounds = { from: bounds.start, to: bounds.end }
+      const filters = {
+        status: searchParams.get("status") || undefined,
+        priority: searchParams.get("priority") || undefined,
+        assigneeId: searchParams.get("assigneeId")
+          ? parseInt(searchParams.get("assigneeId") as string, 10)
+          : undefined,
+        sprintId: searchParams.get("sprintId")
+          ? parseInt(searchParams.get("sprintId") as string, 10)
+          : undefined,
+        search: searchParams.get("search") || undefined,
+        memberUserId: searchParams.get("scope") === "mine" ? session?.id : undefined,
+        doneWindow: doneBounds,
+      }
+
+      return await getBoardTasksResponse(page, pageSize, filters, boardDay, todayIso, session?.timezone)
+    }
+
+    if (doneFrom !== null || doneTo !== null) {
+      return NextResponse.json({ success: false, message: "Invalid completion date range" }, { status: 400 })
+    }
     const doneBounds = doneWindowInstants(doneWindow, boardDay.iso, session?.timezone)
 
     // Parse filter parameters
