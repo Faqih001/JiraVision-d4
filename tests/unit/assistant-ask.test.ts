@@ -77,6 +77,26 @@ describe("assistant thread list", () => {
     const route = codeOnly(src("app/api/assistant/workspace/threads/route.ts"))
     expect(route).toContain('"assistant_messages"."thread_id" = "assistant_threads"."id"')
   })
+
+  it("supports owner-scoped conversation renaming", () => {
+    const route = codeOnly(src("app/api/assistant/workspace/threads/[id]/route.ts"))
+    const client = codeOnly(src("app/dashboard/assistant/assistant-client.tsx"))
+    expect(route).toContain("export async function PATCH")
+    expect(route).toContain("eq(assistantThreads.userId, session.id)")
+    expect(route).toContain("RenameThreadSchema.safeParse(body)")
+    expect(client).toContain('method: "PATCH"')
+    expect(client).toContain("Rename ${thread.title || \"conversation\"}")
+  })
+
+  it("requires a user confirmation before sending a workspace mutation", () => {
+    const client = codeOnly(src("app/dashboard/assistant/assistant-client.tsx"))
+    expect(client).toContain("Confirm change")
+    expect(client).toContain("handleConfirmAction(message)")
+    expect(client).toContain("setMessages((prev) => prev.map((item) => item.id === message.id")
+    for (const endpoint of ["/api/tasks", "/api/worklog/entries", "/api/worklog/deliverables"]) {
+      expect(client).toContain(endpoint)
+    }
+  })
 })
 
 describe("the two entry points that pre-scope a question", () => {

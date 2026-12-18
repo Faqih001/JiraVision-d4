@@ -111,6 +111,7 @@ describe("formatContextForPrompt", () => {
 
     const result = formatContextForPrompt(context)
     expect(result).toContain("## Work Log Entries (1)")
+    expect(result).toContain("#1 2026-10-27: Completed feature")
     expect(result).toContain("Completed feature")
     expect(result).toContain("60min")
     expect(result).toContain("Feature code")
@@ -142,6 +143,7 @@ describe("formatContextForPrompt", () => {
 
     const result = formatContextForPrompt(context)
     expect(result).toContain("## Deliverables (1)")
+    expect(result).toContain("- #1: API documentation")
     expect(result).toContain("API documentation")
     expect(result).toContain("document")
     expect(result).toContain("delivered")

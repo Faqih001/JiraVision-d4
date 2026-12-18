@@ -373,7 +373,7 @@ export default function AssistantClient() {
         </Button>
       </header>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:h-[calc(100vh-13rem)] lg:min-h-[34rem] lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] lg:gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:h-[calc(100vh-12rem)] lg:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] lg:gap-6">
         {/* Sidebar: Thread list */}
         <Card className="flex min-h-0 flex-col overflow-hidden border-border/70 bg-card/95 p-4 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
@@ -386,7 +386,7 @@ export default function AssistantClient() {
             </span>
           </div>
 
-          <ScrollArea className="flex-1">
+          <ScrollArea className="min-h-0 flex-1">
             {isThreadsLoading ? (
               <div className="space-y-2">
                 {[1, 2, 3].map((i) => (
@@ -583,7 +583,11 @@ export default function AssistantClient() {
                               {applyingActionFor === message.id
                                 ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 : <Check className="h-3.5 w-3.5" />}
-                              {applyingActionFor === message.id ? "Applying…" : "Confirm change"}
+                              {applyingActionFor === message.id
+                                ? "Applying…"
+                                : message.action.operation === "delete"
+                                  ? "Confirm delete"
+                                  : "Confirm change"}
                             </Button>
                             <Button
                               type="button"
