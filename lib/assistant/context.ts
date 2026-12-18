@@ -274,7 +274,7 @@ export function formatContextForPrompt(context: AssistantContext): string {
       const timeStr = entry.minutes ? ` (${entry.minutes}min)` : ""
       const deliverableStr = entry.deliverableName ? ` → ${entry.deliverableName}` : ""
       sections.push(
-        `- ${entry.workedOn}: ${entry.title}${taskRef}${timeStr}${deliverableStr}`
+        `- #${entry.id} ${entry.workedOn}: ${entry.title}${taskRef}${timeStr}${deliverableStr}`
       )
       if (entry.body) {
         sections.push(`  ${entry.body.slice(0, 200)}`)
@@ -288,7 +288,7 @@ export function formatContextForPrompt(context: AssistantContext): string {
     context.deliverables.forEach((del) => {
       const taskRef = del.taskTitle ? ` [${del.taskTitle}]` : ""
       const dateStr = del.producedOn ? ` (${del.producedOn})` : ""
-      sections.push(`- ${del.name} (${del.type})${taskRef} — ${del.status}${dateStr}`)
+      sections.push(`- #${del.id}: ${del.name} (${del.type})${taskRef} — ${del.status}${dateStr}`)
     })
   }
 

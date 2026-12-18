@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Call assistant
-    const response = await callWorkspaceAssistant(session.id, question)
+    const response = await callWorkspaceAssistant(session.id, question, session.timezone)
 
     // Persist assistant message
     await db.insert(assistantMessages).values({
@@ -93,6 +93,7 @@ export async function POST(request: NextRequest) {
       data: {
         answer: response.answer,
         references: response.references,
+        action: response.action,
         dataAsOf: response.dataAsOf,
         threadId: threadUuid,
       },

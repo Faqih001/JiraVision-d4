@@ -16,6 +16,7 @@ type PanelMessage = {
   role: "user" | "assistant"
   content: string
   references: Array<{ kind: string; label: string; count: number }>
+  reviewHref?: string
 }
 
 const SUGGESTIONS = [
@@ -65,6 +66,9 @@ export function AssistantPanel() {
             role: "assistant",
             content: json.data.answer,
             references: json.data.references ?? [],
+            reviewHref: json.data.action
+              ? `/dashboard/assistant?q=${encodeURIComponent(question.trim())}`
+              : undefined,
           },
         ])
       } catch (error) {
@@ -159,6 +163,14 @@ export function AssistantPanel() {
                       <p className="mt-1 border-t border-border/30 pt-1 text-[10px] opacity-70">
                         Sources: {m.references.map((r) => `${r.count} ${r.label}`).join(", ")}
                       </p>
+                    )}
+                    {m.reviewHref && (
+                      <Link
+                        href={m.reviewHref}
+                        className="mt-2 block border-t border-border/30 pt-2 text-[10px] font-medium text-primary underline-offset-2 hover:underline"
+                      >
+                        Review and confirm in full assistant
+                      </Link>
                     )}
                   </div>
                   {m.role === "user" && (

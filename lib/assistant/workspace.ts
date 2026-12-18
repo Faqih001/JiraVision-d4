@@ -4,6 +4,8 @@
 import { geminiJson, GeminiError } from "@/lib/ai/gemini"
 import { z } from "zod"
 import { assembleWorkspaceContext, formatContextForPrompt } from "./context"
+import { WORKSPACE_ACTION_JSON_SCHEMA, WorkspaceActionSchema, validateWorkspaceAction } from "./actions"
+import { localDay } from "@/lib/worklog/local-day"
 
 const WorkspaceResponseSchema = z.object({
   answer: z.string(),
@@ -14,6 +16,7 @@ const WorkspaceResponseSchema = z.object({
       count: z.number(),
     })
   ),
+  action: WorkspaceActionSchema.nullable().default(null),
   dataAsOf: z.string(),
 })
 
@@ -42,9 +45,10 @@ function workspaceResponseJsonSchema(): Record<string, unknown> {
           required: ["kind", "label", "count"],
         },
       },
+      action: WORKSPACE_ACTION_JSON_SCHEMA,
       dataAsOf: { type: "STRING" },
     },
-    required: ["answer", "references", "dataAsOf"],
+    required: ["answer", "references", "action", "dataAsOf"],
   }
 }
 
@@ -54,7 +58,8 @@ function workspaceResponseJsonSchema(): Record<string, unknown> {
  */
 export async function callWorkspaceAssistant(
   userId: number,
-  question: string
+  question: string,
+  timezone?: string | null,
 ): Promise<WorkspaceAssistantResponse> {
   // Assemble context from 5 core tables
   const context = await assembleWorkspaceContext(userId, {
@@ -66,11 +71,13 @@ export async function callWorkspaceAssistant(
   const contextText = formatContextForPrompt(context)
 
   // If context is empty, short-circuit before calling Gemini
-  if (contextText.includes("No work data found")) {
+  const asksToManageRecords = /\b(create|add|log|update|edit|change|delete|remove|mark|record)\b/i.test(question)
+  if (contextText.includes("No work data found") && !asksToManageRecords) {
     return {
       answer:
         "I don't have any work data for you in the last 30 days. Start by logging some work in the daily worklog or creating tasks.",
       references: [],
+      action: null,
       dataAsOf: new Date().toISOString(),
     }
   }
@@ -81,6 +88,8 @@ Answer questions about the user's work based ONLY on the context provided.
 Be concise and specific. Reference actual task names, dates, and deliverables from the context.
 If the context doesn't contain enough information to answer, say so clearly.
 Never invent data that isn't in the context.
+
+For an explicit request to create, update, or delete exactly one task, work-log entry, or deliverable, return one action proposal with the exact entity, operation, record id, a concise summary, and only the requested mutable fields. Do not execute it or claim it is completed; the user must confirm it. For create, id must be null; for update/delete, use an exact id shown in the context. If the record is ambiguous, not in context, or required information is missing, return action null and ask a clarifying question. Never propose changing another user's records. For ordinary questions, return action null.
 
 Context:
 ${contextText}`
@@ -98,10 +107,17 @@ ${contextText}`
       (raw) => WorkspaceResponseSchema.parse(raw)
     )
 
+    const today = localDay(new Date(), timezone)
+    const action = validateWorkspaceAction(result.data.action, context, today)
+    const actionWasRejected = result.data.action !== null && action === null
+
     // Override dataAsOf with actual context timestamp
     return {
-      answer: result.data.answer,
+      answer: actionWasRejected
+        ? `${result.data.answer}\n\nI couldn't safely prepare that change from the available records. Please clarify the record or provide the missing details.`
+        : result.data.answer,
       references: result.data.references,
+      action,
       dataAsOf: context.dataAsOf,
       usage: result.usage,
     }
