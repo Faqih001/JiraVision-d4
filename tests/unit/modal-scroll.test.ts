@@ -52,7 +52,7 @@ describe("modals scroll from the primitive, not from call sites", () => {
     const css = readFileSync(path.join(ROOT, "app/globals.css"), "utf8");
     expect(css).toContain(".scrollbar-thin");
     expect(css).toMatch(/\.scrollbar-thin\s*\{[^}]*scrollbar-width:\s*thin/);
-    expect(css).toMatch(/\.scrollbar-thin::-webkit-scrollbar\s*\{[^}]*width:\s*6px/);
+    expect(css).toMatch(/\.scrollbar-thin::-webkit-scrollbar\s*\{[^}]*width:\s*4px/);
   });
 
   it("no call site re-declares a height cap or vertical scroll on a dialog", () => {

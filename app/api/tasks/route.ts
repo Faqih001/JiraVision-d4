@@ -58,36 +58,27 @@ export async function GET(request: Request) {
     const doneFrom = searchParams.get("doneFrom")
     const doneTo = searchParams.get("doneTo")
     if (
-      doneFrom !== null &&
-      doneTo !== null &&
-      doneWindow === "week" &&
-      isIsoDate(doneFrom) &&
-      isIsoDate(doneTo) &&
-      doneFrom <= doneTo
+      doneFrom !== null ||
+      doneTo !== null
     ) {
-      const bounds = rangeBoundsUtc(doneFrom, doneTo, session?.timezone)
-      const doneBounds = { from: bounds.start, to: bounds.end }
-      const filters = {
-        status: searchParams.get("status") || undefined,
-        priority: searchParams.get("priority") || undefined,
-        assigneeId: searchParams.get("assigneeId")
-          ? parseInt(searchParams.get("assigneeId") as string, 10)
-          : undefined,
-        sprintId: searchParams.get("sprintId")
-          ? parseInt(searchParams.get("sprintId") as string, 10)
-          : undefined,
-        search: searchParams.get("search") || undefined,
-        memberUserId: searchParams.get("scope") === "mine" ? session?.id : undefined,
-        doneWindow: doneBounds,
+      if (
+        doneWindow !== "week" ||
+        doneFrom === null ||
+        doneTo === null ||
+        !isIsoDate(doneFrom) ||
+        !isIsoDate(doneTo) ||
+        doneFrom > doneTo
+      ) {
+        return NextResponse.json({ success: false, message: "Invalid completion date range" }, { status: 400 })
       }
-
-      return await getBoardTasksResponse(page, pageSize, filters, boardDay, todayIso, session?.timezone)
     }
-
-    if (doneFrom !== null || doneTo !== null) {
-      return NextResponse.json({ success: false, message: "Invalid completion date range" }, { status: 400 })
-    }
-    const doneBounds = doneWindowInstants(doneWindow, boardDay.iso, session?.timezone)
+    const customDoneBounds =
+      doneFrom !== null && doneTo !== null
+        ? rangeBoundsUtc(doneFrom, doneTo, session?.timezone)
+        : null
+    const doneBounds = customDoneBounds
+      ? { from: customDoneBounds.start, to: customDoneBounds.end }
+      : doneWindowInstants(doneWindow, boardDay.iso, session?.timezone)
 
     // Parse filter parameters
     const filters = {

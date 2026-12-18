@@ -181,13 +181,11 @@ export function EmptyNote({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The Day · Week · All choice a Done surface carries.
+ * The Day · Week · All choice shared by every Kanban status column.
  *
- * One component because the two surfaces that hide a Done pile must offer the same three words in
- * the same order — a page-local copy is how a member ends up with two boards that disagree about
- * what "week" means. Only the default differs between them, and that is the caller's business.
+ * One component keeps the board's shared time-window control consistent across every status.
  */
-export function DoneWindowSegment({
+export function BoardWindowSegment({
   value,
   onChange,
   className,
@@ -199,7 +197,7 @@ export function DoneWindowSegment({
   return (
     <div
       role="group"
-      aria-label="Which days of finished cards to show"
+      aria-label="Which time range of cards to show"
       className={cn("flex items-center gap-1 rounded-md border p-0.5", className)}
     >
       {DONE_WINDOWS.map((w) => (

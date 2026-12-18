@@ -19,6 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import NotificationsBell from "@/components/notifications-bell"
 import { AssistantPanel } from "@/components/assistant-panel"
 import { GoogleTranslateSelect } from "@/components/layout/google-translate"
@@ -605,19 +606,25 @@ export default function DashboardLayout({
         {/* Sidebar Header */}
         <div className="jv-dashboard-sidebar-header flex h-16 items-center justify-between border-b px-4">
           <Link href="/dashboard" className="jv-dashboard-brand flex items-center gap-2">
-            <div className={cn("relative", sidebarCollapsed ? "mx-auto" : "")}>
+            <div className={cn("rounded-xl bg-white/10 p-1 shadow-inner", sidebarCollapsed ? "mx-auto" : "")}>
               <Image 
                 src="/jiravision_logo.png" 
                 alt="JiraVision"
                 width={32}
                 height={32}
-                className="object-contain"
+                className="rounded-lg object-contain"
                 loading="eager"
               />
             </div>
             {!sidebarCollapsed && <span className="font-bold text-xl">JiraVision</span>}
           </Link>
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={toggleMobileSidebar}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="lg:hidden"
+            onClick={toggleMobileSidebar}
+            aria-label="Close sidebar"
+          >
             <X className="h-5 w-5" />
           </Button>
         </div>
@@ -712,20 +719,31 @@ export default function DashboardLayout({
         {/* Top Navbar */}
         <header className="jv-dashboard-header sticky top-0 z-30 flex h-16 items-center justify-between gap-3 rounded-[1.25rem] border px-3 sm:px-4 lg:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 shrink-0 rounded-xl"
-                onClick={sidebarUsesOverlay ? toggleMobileSidebar : toggleSidebar}
-                aria-label={sidebarUsesOverlay ? "Open sidebar" : sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                aria-expanded={sidebarUsesOverlay ? mobileSidebarOpen : !sidebarCollapsed}
-            >
-                {sidebarUsesOverlay || sidebarCollapsed ? (
-                <Menu className="h-5 w-5" />
-              ) : (
-                <ChevronDown className="h-5 w-5 -rotate-90" />
-              )}
-            </Button>
+            <TooltipProvider delayDuration={250}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 shrink-0 rounded-xl"
+                    onClick={sidebarUsesOverlay ? toggleMobileSidebar : toggleSidebar}
+                    aria-label={sidebarUsesOverlay ? "Open sidebar" : sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    aria-expanded={sidebarUsesOverlay ? mobileSidebarOpen : !sidebarCollapsed}
+                  >
+                    {sidebarUsesOverlay || sidebarCollapsed ? (
+                      <Menu className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-5 w-5 -rotate-90" aria-hidden="true" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side={sidebarUsesOverlay ? "right" : "bottom"}>
+                  {sidebarUsesOverlay
+                    ? mobileSidebarOpen ? "Close navigation" : "Open navigation"
+                    : sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <div className="hidden min-w-0 flex-col leading-tight xl:flex">
               <span className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
                 {activeCategory?.title ?? "Workspace"}
