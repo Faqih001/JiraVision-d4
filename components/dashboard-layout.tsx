@@ -589,20 +589,22 @@ export default function DashboardLayout({
     },
   ]
 
+  const activeCategory = navCategories.find((category) => category.items.some((item) => item.active))
+  const activeNavItem = activeCategory?.items.find((item) => item.active)
+
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f5f7fb] dark:bg-gray-950">
+    <div className="jv-dashboard-shell flex h-screen gap-3 overflow-hidden p-3">
       {/* Sidebar - Always visible on desktop, toggleable on mobile */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex h-full flex-col border-r bg-white dark:bg-gray-900 transition-all duration-300 ease-in-out lg:relative",
+          "jv-dashboard-sidebar fixed inset-y-3 left-3 z-50 flex h-[calc(100vh-1.5rem)] flex-col rounded-[1.25rem] border transition-all duration-300 ease-in-out lg:relative lg:inset-auto lg:h-full",
           mobileSidebarOpen && sidebarUsesOverlay ? "w-[250px]" : sidebarCollapsed ? "w-[70px]" : "w-[250px]",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
-          "shadow-lg lg:shadow-none", // Added shadow for better visibility on mobile
         )}
       >
         {/* Sidebar Header */}
-        <div className="flex h-16 items-center justify-between border-b px-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
+        <div className="jv-dashboard-sidebar-header flex h-16 items-center justify-between border-b px-4">
+          <Link href="/dashboard" className="jv-dashboard-brand flex items-center gap-2">
             <div className={cn("relative", sidebarCollapsed ? "mx-auto" : "")}>
               <Image 
                 src="/jiravision_logo.png" 
@@ -621,11 +623,11 @@ export default function DashboardLayout({
         </div>
 
         {/* Sidebar Navigation */}
-        <div className="flex-1 overflow-y-auto py-4">
+        <div className="jv-dashboard-nav flex-1 overflow-y-auto py-4">
           {navCategories.map((category, idx) => (
             <div key={idx} className={cn("mb-4", sidebarCollapsed ? "px-2" : "px-4")}>
               {!sidebarCollapsed && (
-                <h3 className="mb-1 text-xs font-medium uppercase text-muted-foreground tracking-wider">
+                <h3 className="jv-dashboard-nav-label mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
                   {category.title}
                 </h3>
               )}
@@ -637,10 +639,12 @@ export default function DashboardLayout({
                       <Link
                         href={item.href}
                         className={cn(
-                          "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all hover:bg-gray-100 dark:hover:bg-gray-800",
-                          item.active ? "bg-gray-100 dark:bg-gray-800 text-primary" : "text-gray-700 dark:text-gray-300",
+                          "jv-dashboard-nav-link flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all",
+                          item.active && "is-active",
                           sidebarCollapsed && "justify-center px-0",
                         )}
+                        aria-current={item.active ? "page" : undefined}
+                        title={sidebarCollapsed ? item.title : undefined}
                       >
                         <div className="relative">
                           <span className={cn("text-current", item.active && "text-primary")}>{item.icon}</span>
@@ -673,7 +677,7 @@ export default function DashboardLayout({
         </div>
 
         {/* Sidebar Footer */}
-        <div className="border-t p-4">
+        <div className="jv-dashboard-sidebar-footer border-t p-4">
           {/* Below 768px the top bar has no room for the language dropdown, so the
               drawer carries it instead — and only one of the two is ever mounted. */}
           {isMobile && (
@@ -688,7 +692,7 @@ export default function DashboardLayout({
             aria-label="Log out"
             title={sidebarCollapsed ? "Log out" : undefined}
             className={cn(
-              "h-11 w-full justify-start gap-3 rounded-lg bg-red-600 px-3 text-white hover:bg-red-700 hover:text-white focus-visible:ring-red-500 dark:bg-red-600 dark:text-white dark:hover:bg-red-700 dark:hover:text-white",
+              "jv-dashboard-logout h-10 w-full justify-start gap-3 rounded-xl px-3",
               sidebarCollapsed && "justify-center px-0",
             )}
           >
@@ -704,14 +708,14 @@ export default function DashboardLayout({
       )}
 
       {/* Main Content */}
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="jv-dashboard-main flex min-w-0 flex-1 flex-col gap-3 overflow-hidden">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-white dark:bg-gray-900 px-3 sm:px-4 lg:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+        <header className="jv-dashboard-header sticky top-0 z-30 flex h-16 items-center justify-between gap-3 rounded-[1.25rem] border px-3 sm:px-4 lg:px-5">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <Button
               variant="ghost"
               size="icon"
-              className="h-9 w-9 shrink-0"
+              className="h-9 w-9 shrink-0 rounded-xl"
                 onClick={sidebarUsesOverlay ? toggleMobileSidebar : toggleSidebar}
                 aria-label={sidebarUsesOverlay ? "Open sidebar" : sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                 aria-expanded={sidebarUsesOverlay ? mobileSidebarOpen : !sidebarCollapsed}
@@ -722,6 +726,14 @@ export default function DashboardLayout({
                 <ChevronDown className="h-5 w-5 -rotate-90" />
               )}
             </Button>
+            <div className="hidden min-w-0 flex-col leading-tight lg:flex">
+              <span className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                {activeCategory?.title ?? "Workspace"}
+              </span>
+              <span className="truncate text-sm font-semibold">
+                {activeNavItem?.title ?? "Overview"}
+              </span>
+            </div>
             <form
               role="search"
               onSubmit={(event) => {
@@ -732,7 +744,7 @@ export default function DashboardLayout({
                 )
               }}
               className={cn(
-                "relative flex min-w-0 items-center transition-[width] duration-200",
+                "jv-dashboard-search relative flex min-w-0 items-center transition-[width] duration-200",
                 searchFocused
                   ? "w-[min(52vw,22rem)] sm:w-[min(42vw,25rem)]"
                   : "w-[min(44vw,18rem)] sm:w-[min(34vw,20rem)]",
@@ -753,7 +765,7 @@ export default function DashboardLayout({
                     event.currentTarget.blur()
                   }
                 }}
-                className="h-9 rounded-xl border border-border bg-muted/40 pl-9 pr-16 text-sm shadow-sm transition-colors placeholder:text-muted-foreground/80 hover:bg-muted/60 focus-visible:bg-background"
+                className="jv-dashboard-search-input h-9 rounded-xl border border-border bg-muted/40 pl-9 pr-16 text-sm shadow-sm transition-colors placeholder:text-muted-foreground/80 hover:bg-muted/60 focus-visible:bg-background"
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setSearchFocused(false)}
               />
@@ -776,7 +788,7 @@ export default function DashboardLayout({
               </kbd>
             </form>
           </div>
-          <div className="flex items-center gap-2 sm:gap-2 lg:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-2.5">
             {/*
               Tablet portrait (768-1023) is the tight row: the nav is a drawer so the bar has
               the whole viewport, but the language switch, assistant, bell and avatar all
@@ -823,15 +835,15 @@ export default function DashboardLayout({
         </header>
 
         {/* Page Content */}
-        <main className="min-w-0 flex-1 overflow-hidden">
+        <main className="jv-dashboard-page min-w-0 flex-1 overflow-hidden rounded-[1.25rem] border border-border/60 bg-background shadow-sm">
           <div
-            className="h-full overflow-y-auto overflow-x-hidden"
+            className="h-full overflow-y-auto overflow-x-hidden rounded-[1.25rem]"
             data-density={settings.density === "compact" ? "compact" : "comfortable"}
           >
             <div
               className={cn(
-                "dashboard-content w-full min-w-0 px-3 pb-4 sm:px-4 lg:px-6",
-                pathname === "/dashboard/settings" ? "pt-0" : "pt-4",
+                "dashboard-content jv-dashboard-content w-full min-w-0 px-3 pb-5 sm:px-4 lg:px-6",
+                pathname === "/dashboard/settings" ? "pt-2" : "pt-5",
               )}
             >
               {children}

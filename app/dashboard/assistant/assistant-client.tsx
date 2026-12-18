@@ -647,9 +647,9 @@ export default function AssistantClient() {
                 aria-label="Ask about your work or request a change"
                 disabled={isLoading}
                 maxLength={2000}
-                className="h-11 flex-1 rounded-xl"
+                className="h-10 flex-1 rounded-xl"
               />
-              <Button onClick={handleSend} disabled={isLoading || !input.trim()} className="h-11 gap-2 rounded-xl px-4">
+              <Button onClick={handleSend} disabled={isLoading || !input.trim()} className="h-10 gap-2 rounded-xl px-4">
                 {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 <span className="hidden sm:inline">{isLoading ? "Thinking" : "Send"}</span>
               </Button>
