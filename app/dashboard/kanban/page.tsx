@@ -79,7 +79,7 @@ import { cn } from "@/lib/utils"
 import {
   AXIS,
   AvatarCircle,
-  DoneWindowSegment,
+  BoardWindowSegment,
   EmptyNote,
   PRIORITIES,
   PriorityPill,
@@ -116,6 +116,14 @@ import {
   type DoneWindow,
 } from "@/lib/tasks/completed-on"
 import { localDay, shiftDays } from "@/lib/worklog/local-day"
+import {
+  dayInMondayWeek,
+  isMonthWeek,
+  MONTH_WEEKS,
+  monthWeekBounds,
+  monthWeekOf,
+  weekdayIndex,
+} from "@/lib/tasks/kanban-window"
 import { activeSprints, capacityPct, progressPct, summarizeActiveSprints } from "@/lib/sprints/active"
 import { DateField } from "@/components/ui/date-range-picker"
 
@@ -222,6 +230,7 @@ const DONE_COLUMN = "done"
  * context; the tasks page, which is a query tool, defaults to `all` instead.
  */
 const KANBAN_DONE_DEFAULT: DoneWindow = "day"
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 /**
  * The column a card draws in, or null when the row draws no card at all.
@@ -295,6 +304,7 @@ function KanbanBoard() {
     () => resolveDoneWindow(urlParams.get("doneWindow"), KANBAN_DONE_DEFAULT),
     [urlParams],
   )
+  const cardSort = urlParams.get("sort") === "oldest" ? "oldest" : "latest"
 
   // data
   const [tasks, setTasks] = useState<TaskRow[]>([])
@@ -328,7 +338,18 @@ function KanbanBoard() {
   // The raw URL value travels to the API, which resolves junk to today. Resolving it here first
   // would make the query depend on the response, and the read would chase its own tail.
   const dateQuery = requestedDay ? `&date=${encodeURIComponent(requestedDay)}` : ""
-  const doneQuery = doneWindowParam(doneWindow, KANBAN_DONE_DEFAULT) ? `&doneWindow=${doneWindow}` : ""
+  const monthWeek = useMemo(() => monthWeekOf(boardDay.iso), [boardDay.iso])
+  const selectedWeek = useMemo(
+    () => (doneWindow === "week" ? monthWeekBounds(boardDay.iso, monthWeek) : null),
+    [doneWindow, boardDay.iso, monthWeek],
+  )
+  const doneQuery = [
+    `doneWindow=${doneWindow}`,
+    selectedWeek ? `doneFrom=${selectedWeek.from}&doneTo=${selectedWeek.to}` : "",
+  ]
+    .filter(Boolean)
+    .map((param) => `&${param}`)
+    .join("")
 
   // drag state
   const [dragOverStatus, setDragOverStatus] = useState<string | null>(null)
@@ -424,30 +445,43 @@ function KanbanBoard() {
   // `goToDay` that rewrote the whole query would silently drop a window the member chose, and vice
   // versa. Each param writes itself only when it differs from what the page defaults to.
   const boardPath = useCallback(
-    (dayIso: string, window: DoneWindow) => {
+    (dayIso: string, window: DoneWindow, sort: "latest" | "oldest" = cardSort) => {
       const params = new URLSearchParams()
       const day = boardDayParam(dayIso, todayIso)
       if (day) params.set("date", day)
       const done = doneWindowParam(window, KANBAN_DONE_DEFAULT)
       if (done) params.set("doneWindow", done)
+      if (window === "week") {
+        const range = monthWeekBounds(dayIso, monthWeekOf(dayIso))
+        params.set("doneFrom", range.from)
+        params.set("doneTo", range.to)
+      }
+      if (window === "all" && sort === "oldest") params.set("sort", sort)
       const query = params.toString()
       return query ? `/dashboard/kanban?${query}` : "/dashboard/kanban"
     },
-    [todayIso],
+    [todayIso, cardSort],
   )
 
   const goToDay = useCallback(
     (iso: string) => {
-      router.replace(boardPath(iso, doneWindow), { scroll: false })
+      router.replace(boardPath(iso, doneWindow, cardSort), { scroll: false })
     },
-    [router, boardPath, doneWindow],
+    [router, boardPath, doneWindow, cardSort],
   )
 
   const goToWindow = useCallback(
     (window: DoneWindow) => {
-      router.replace(boardPath(boardDay.iso, window), { scroll: false })
+      router.replace(boardPath(boardDay.iso, window, cardSort), { scroll: false })
     },
-    [router, boardPath, boardDay.iso],
+    [router, boardPath, boardDay.iso, cardSort],
+  )
+
+  const goToSort = useCallback(
+    (sort: "latest" | "oldest") => {
+      router.replace(boardPath(boardDay.iso, doneWindow, sort), { scroll: false })
+    },
+    [router, boardPath, boardDay.iso, doneWindow],
   )
 
   const refresh = useCallback(async () => {
@@ -661,7 +695,13 @@ function KanbanBoard() {
 
   const visibleTasks = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return tasks.filter((t) => {
+    const range =
+      doneWindow === "day"
+        ? { from: boardDay.iso, to: boardDay.iso }
+        : doneWindow === "week"
+          ? selectedWeek
+          : null
+    const filtered = tasks.filter((t) => {
       if (sprintFilter === "backlog") {
         if (t.sprintId !== null) return false
       } else if (sprintFilter !== "all" && String(t.sprintId ?? "") !== sprintFilter) {
@@ -674,9 +714,25 @@ function KanbanBoard() {
         return false
       }
       if (q && !`${t.title} ${t.description ?? ""} ${tagList(t).join(" ")}`.toLowerCase().includes(q)) return false
+      if (range && !isRecurring(t)) {
+        const date = isCompletedTaskStatus(t.status) ? t.completedOn : t.dueDate
+        if (!date) return isCompletedTaskStatus(t.status)
+        if (date < range.from || date > range.to) return false
+      }
       return true
     })
-  }, [tasks, search, sprintFilter, priorityFilter, assigneeFilter])
+    if (doneWindow === "all") {
+      filtered.sort((a, b) => {
+        const timestamp = (task: TaskRow) => {
+          const value = task.updatedAt ?? task.createdAt
+          return value ? Date.parse(value) || 0 : 0
+        }
+        const difference = timestamp(b) - timestamp(a)
+        return cardSort === "latest" ? difference : -difference
+      })
+    }
+    return filtered
+  }, [tasks, search, sprintFilter, priorityFilter, assigneeFilter, doneWindow, boardDay.iso, selectedWeek, cardSort])
 
   // Cards the board actually draws. A schedule with no occurrence on the drawn day is filtered out
   // rather than parked in To do, and counted separately so it does not read as vanished.
@@ -1161,9 +1217,65 @@ function KanbanBoard() {
         </CardContent>
       </Card>
 
-      {/* 3 — Filter bar (search, priority, assignee) + view toggle */}
+      {/* 3 — Shared time window and card filters */}
       <Card>
         <CardContent className={FILTER_BAR}>
+          <div className="flex flex-col items-start gap-1">
+            <BoardWindowSegment value={doneWindow} onChange={goToWindow} />
+            {doneWindow === "day" ? (
+              <Select
+                value={String(weekdayIndex(boardDay.iso))}
+                onValueChange={(value) => goToDay(dayInMondayWeek(boardDay.iso, Number(value)))}
+              >
+                <SelectTrigger className="h-8 w-40 text-xs" aria-label="Filter by weekday">
+                  <SelectValue placeholder="Select a day" />
+                </SelectTrigger>
+                <SelectContent>
+                  {WEEKDAYS.map((day, index) => (
+                    <SelectItem key={day} value={String(index)}>
+                      {day}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+            {doneWindow === "week" ? (
+              <Select
+                value={String(monthWeek)}
+                onValueChange={(value) => {
+                  const week = Number(value)
+                  if (isMonthWeek(week)) goToDay(monthWeekBounds(boardDay.iso, week).from)
+                }}
+              >
+                <SelectTrigger className="h-8 w-40 text-xs" aria-label="Filter by week of month">
+                  <SelectValue placeholder="Select a week" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MONTH_WEEKS.map((week) => {
+                    const range = monthWeekBounds(boardDay.iso, week)
+                    return (
+                      <SelectItem key={week} value={String(week)}>
+                        Week {week} · {Number(range.from.slice(-2))}–{Number(range.to.slice(-2))}
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
+            ) : null}
+            {doneWindow === "all" ? (
+              <Select value={cardSort} onValueChange={(value) => {
+                if (value === "latest" || value === "oldest") goToSort(value)
+              }}>
+                <SelectTrigger className="h-8 w-40 text-xs" aria-label="Sort all cards">
+                  <SelectValue placeholder="Sort by update date" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="latest">Latest updated</SelectItem>
+                  <SelectItem value="oldest">Oldest updated</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
+          </div>
           <div className="flex items-center gap-1 rounded-md border p-0.5" role="group" aria-label="Board scope">
             <Button
               size="sm"
@@ -1286,11 +1398,6 @@ function KanbanBoard() {
                   </Button>
                 </div>
               </header>
-              {col.status === DONE_COLUMN && (
-                <div className="px-1 pb-2">
-                  <DoneWindowSegment value={doneWindow} onChange={goToWindow} />
-                </div>
-              )}
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto">
                 {col.status === DONE_COLUMN ? (
                   <>
