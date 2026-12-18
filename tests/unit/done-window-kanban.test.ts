@@ -44,9 +44,8 @@ describe("the board carries its Done window in the address", () => {
     const page = codeOnly(src(KANBAN))
     const asks = page.match(/\/api\/tasks\?pageSize=200&\$\{scopeParam\}\$\{dateQuery\}\$\{doneQuery\}/g) ?? []
     expect(asks.length).toBe(2)
-    expect(page).toMatch(
-      /const doneQuery = doneWindowParam\(doneWindow, KANBAN_DONE_DEFAULT\) \? `&doneWindow=\$\{doneWindow\}` : ""/,
-    )
+    expect(page).toMatch(/`doneWindow=\$\{doneWindow\}`/)
+    expect(page).toMatch(/selectedWeek \? `doneFrom=\$\{selectedWeek\.from\}&doneTo=\$\{selectedWeek\.to\}`/)
   })
 
   it("keeps the day and the window in one address so neither drops the other", () => {
@@ -55,17 +54,21 @@ describe("the board carries its Done window in the address", () => {
     expect(builder).toMatch(/boardDayParam\(/)
     expect(builder).toMatch(/doneWindowParam\(/)
     expect(builder).toMatch(/URLSearchParams/)
-    expect(page).toMatch(/goToDay[\s\S]{0,200}boardPath\(iso, doneWindow\)/)
-    expect(page).toMatch(/goToWindow[\s\S]{0,300}boardPath\(boardDay\.iso, window\)/)
+    expect(page).toMatch(/goToDay[\s\S]{0,200}boardPath\(iso, doneWindow, cardSort\)/)
+    expect(page).toMatch(/goToWindow[\s\S]{0,300}boardPath\(boardDay\.iso, window, cardSort\)/)
   })
 })
 
-describe("the Done column shows the window it asked for", () => {
-  it("renders the segment only where a window means something", () => {
+describe("all five status columns share the same time filters", () => {
+  it("renders the range and its secondary filter inside each mapped column", () => {
     const page = codeOnly(src(KANBAN))
     const board = page.slice(page.indexOf("{view === \"board\" ? ("))
-    expect(board.match(/<DoneWindowSegment/g)?.length).toBe(1)
-    expect(board).toMatch(/col\.status === DONE_COLUMN[\s\S]{0,200}<DoneWindowSegment/)
+    const mapStart = board.indexOf("columns.map((col)")
+    const column = board.slice(mapStart, board.indexOf("</section>", mapStart))
+    expect(column).toContain("<BoardWindowSegment")
+    expect(column).toContain("WEEKDAYS.map")
+    expect(column).toContain("MONTH_WEEKS.map")
+    expect(column).toContain("Latest updated")
     // and the day groups are the Done branch, not a second list beside it
     expect(board).toMatch(/col\.status === DONE_COLUMN \? \([\s\S]{0,400}doneView\.groups\.map/)
   })
@@ -89,7 +92,7 @@ describe("the Done column shows the window it asked for", () => {
 
   it("labels the done total with the window it actually counted", () => {
     const page = codeOnly(src(KANBAN))
-    expect(page).toMatch(/doneWindowPhrase\(doneWindow, boardDay\.isToday\)/)
+    expect(page).toMatch(/doneWindow === "week" \? `in week \$\{monthWeek\}` : doneWindowPhrase\(doneWindow, boardDay\.isToday\)/)
   })
 })
 

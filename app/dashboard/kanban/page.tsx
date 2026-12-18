@@ -63,6 +63,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1217,65 +1218,9 @@ function KanbanBoard() {
         </CardContent>
       </Card>
 
-      {/* 3 — Shared time window and card filters */}
+      {/* 3 — Card filters */}
       <Card>
         <CardContent className={FILTER_BAR}>
-          <div className="flex flex-col items-start gap-1">
-            <BoardWindowSegment value={doneWindow} onChange={goToWindow} />
-            {doneWindow === "day" ? (
-              <Select
-                value={String(weekdayIndex(boardDay.iso))}
-                onValueChange={(value) => goToDay(dayInMondayWeek(boardDay.iso, Number(value)))}
-              >
-                <SelectTrigger className="h-8 w-40 text-xs" aria-label="Filter by weekday">
-                  <SelectValue placeholder="Select a day" />
-                </SelectTrigger>
-                <SelectContent>
-                  {WEEKDAYS.map((day, index) => (
-                    <SelectItem key={day} value={String(index)}>
-                      {day}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : null}
-            {doneWindow === "week" ? (
-              <Select
-                value={String(monthWeek)}
-                onValueChange={(value) => {
-                  const week = Number(value)
-                  if (isMonthWeek(week)) goToDay(monthWeekBounds(boardDay.iso, week).from)
-                }}
-              >
-                <SelectTrigger className="h-8 w-40 text-xs" aria-label="Filter by week of month">
-                  <SelectValue placeholder="Select a week" />
-                </SelectTrigger>
-                <SelectContent>
-                  {MONTH_WEEKS.map((week) => {
-                    const range = monthWeekBounds(boardDay.iso, week)
-                    return (
-                      <SelectItem key={week} value={String(week)}>
-                        Week {week} · {Number(range.from.slice(-2))}–{Number(range.to.slice(-2))}
-                      </SelectItem>
-                    )
-                  })}
-                </SelectContent>
-              </Select>
-            ) : null}
-            {doneWindow === "all" ? (
-              <Select value={cardSort} onValueChange={(value) => {
-                if (value === "latest" || value === "oldest") goToSort(value)
-              }}>
-                <SelectTrigger className="h-8 w-40 text-xs" aria-label="Sort all cards">
-                  <SelectValue placeholder="Sort by update date" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="latest">Latest updated</SelectItem>
-                  <SelectItem value="oldest">Oldest updated</SelectItem>
-                </SelectContent>
-              </Select>
-            ) : null}
-          </div>
           <div className="flex items-center gap-1 rounded-md border p-0.5" role="group" aria-label="Board scope">
             <Button
               size="sm"
@@ -1398,6 +1343,77 @@ function KanbanBoard() {
                   </Button>
                 </div>
               </header>
+              <div className="space-y-1 px-1 pb-2">
+                <BoardWindowSegment
+                  value={doneWindow}
+                  onChange={goToWindow}
+                  className="w-full justify-between"
+                />
+                {doneWindow === "day" ? (
+                  <Tabs
+                    value={String(weekdayIndex(boardDay.iso))}
+                    onValueChange={(value) => goToDay(dayInMondayWeek(boardDay.iso, Number(value)))}
+                    aria-label={`${STATUS_LABEL[col.status]} weekday filter`}
+                  >
+                    <TabsList className="grid h-8 w-full grid-cols-7 p-0.5">
+                      {WEEKDAYS.map((day, index) => (
+                        <TabsTrigger
+                          key={day}
+                          value={String(index)}
+                          aria-label={day}
+                          className="h-7 min-w-0 px-0 text-[10px]"
+                        >
+                          {day.slice(0, 3)}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
+                ) : null}
+                {doneWindow === "week" ? (
+                  <Tabs
+                    value={String(monthWeek)}
+                    onValueChange={(value) => {
+                      const week = Number(value)
+                      if (isMonthWeek(week)) goToDay(monthWeekBounds(boardDay.iso, week).from)
+                    }}
+                    aria-label={`${STATUS_LABEL[col.status]} week of month filter`}
+                  >
+                    <TabsList className="grid h-8 w-full grid-cols-4 p-0.5">
+                      {MONTH_WEEKS.map((week) => {
+                        const range = monthWeekBounds(boardDay.iso, week)
+                        const start = Number(range.from.slice(-2))
+                        const end = Number(range.to.slice(-2))
+                        return (
+                          <TabsTrigger
+                            key={week}
+                            value={String(week)}
+                            aria-label={`Week ${week}, days ${start} through ${end}`}
+                            className="h-7 min-w-0 px-0.5 text-[10px]"
+                          >
+                            Week {week}
+                          </TabsTrigger>
+                        )
+                      })}
+                    </TabsList>
+                  </Tabs>
+                ) : null}
+                {doneWindow === "all" ? (
+                  <Select
+                    value={cardSort}
+                    onValueChange={(value) => {
+                      if (value === "latest" || value === "oldest") goToSort(value)
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-full text-xs" aria-label={`Sort ${STATUS_LABEL[col.status]} cards`}>
+                      <SelectValue placeholder="Sort by update date" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="latest">Latest updated</SelectItem>
+                      <SelectItem value="oldest">Oldest updated</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : null}
+              </div>
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto">
                 {col.status === DONE_COLUMN ? (
                   <>
@@ -1637,7 +1653,7 @@ function KanbanBoard() {
             <CheckCheck className="h-3.5 w-3.5" />{" "}
             {/* The count comes from the windowed read, so the phrase has to name that window. */}
             {tasks.filter((t) => isCompletedTaskStatus(t.dayInstance?.status ?? t.status)).length} done{" "}
-            {doneWindowPhrase(doneWindow, boardDay.isToday)}
+            {doneWindow === "week" ? `in week ${monthWeek}` : doneWindowPhrase(doneWindow, boardDay.isToday)}
           </span>
           <span className="flex items-center gap-1">
             <Timer className="h-3.5 w-3.5" /> {tasks.filter((t) => t.status === "blocked").length} blocked

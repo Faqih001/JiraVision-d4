@@ -53,6 +53,13 @@ describe("the API hands back the day and the window it used", () => {
     expect(get).toMatch(/doneWindowInstants\([^)]*boardDay\.iso/)
   })
 
+  it("uses a validated calendar-week range for the Kanban week filter", () => {
+    expect(get).toMatch(/doneFrom !== null\s*\|\|\s*doneTo !== null/)
+    expect(get).toMatch(/isIsoDate\(doneFrom\)/)
+    expect(get).toMatch(/isIsoDate\(doneTo\)/)
+    expect(get).toMatch(/rangeBoundsUtc\(doneFrom, doneTo, session\?\.timezone\)/)
+  })
+
   it("takes the timezone from the session and never from the query string", () => {
     expect(get).toMatch(/doneWindowInstants\([^)]*session\?\.timezone/)
     expect(get).not.toMatch(/searchParams\.get\("(timezone|tz|timeZone)"\)/)

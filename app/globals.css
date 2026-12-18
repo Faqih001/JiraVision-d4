@@ -324,11 +324,11 @@
     border-color: hsl(45 27% 96% / 0.12);
   }
 
-  .jv-dashboard-sidebar button {
+  .jv-dashboard-sidebar button:not(.jv-dashboard-logout) {
     color: hsl(45 27% 96% / 0.82);
   }
 
-  .jv-dashboard-sidebar button:hover {
+  .jv-dashboard-sidebar button:not(.jv-dashboard-logout):hover {
     color: hsl(45 27% 98%);
     background-color: hsl(45 27% 96% / 0.09);
   }
@@ -364,13 +364,13 @@
     outline-offset: 2px;
   }
 
-  .jv-dashboard-logout {
+  .jv-dashboard-sidebar .jv-dashboard-logout {
     color: hsl(43 76% 82%);
     border: 1px solid hsl(43 85% 72% / 0.18);
     background: hsl(43 80% 45% / 0.24);
   }
 
-  .jv-dashboard-logout:hover {
+  .jv-dashboard-sidebar .jv-dashboard-logout:hover {
     color: hsl(45 27% 98%);
     background: hsl(43 80% 45% / 0.36);
   }

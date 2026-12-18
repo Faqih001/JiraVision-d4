@@ -23,7 +23,7 @@ export function monthWeekBounds(dayIso: string, week: MonthWeek): { from: string
   if (!isMonthWeek(week)) throw new RangeError("Month week must be between 1 and 4")
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const fromDay = (week - 1) * 7 + 1
-  const toDay = Math.min(week * 7, lastDay)
+  const toDay = week === 4 ? lastDay : Math.min(week * 7, lastDay)
   const date = (day: number) => `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
   return { from: date(fromDay), to: date(toDay) }
 }
