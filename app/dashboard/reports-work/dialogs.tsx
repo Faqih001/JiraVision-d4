@@ -492,7 +492,7 @@ export function ExportPreviewDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-[11px]"
+                  className="h-7 px-1.5 text-[11px]"
                   onClick={() => setAllSections(true)}
                 >
                   All
@@ -501,7 +501,7 @@ export function ExportPreviewDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-[11px]"
+                  className="h-7 px-1.5 text-[11px]"
                   onClick={() => setAllSections(false)}
                 >
                   None

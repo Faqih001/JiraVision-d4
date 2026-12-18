@@ -788,7 +788,7 @@ export default function DashboardLayout({
               </kbd>
             </form>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2 lg:gap-2.5 shrink-0">
             {/*
               Tablet portrait (768-1023) is the tight row: the nav is a drawer so the bar has
               the whole viewport, but the language switch, assistant, bell and avatar all
