@@ -1390,26 +1390,26 @@ export default function IntegrationsWorkspace() {
             )}
           </div>
         </SectionCard>
-      </div>
 
-      {/* 11 — event volume chart */}
-      <SectionCard title="Integration event volume — last 7 days" icon={<BarChart3 className="h-4 w-4 text-muted-foreground" />}>
-        {chartData.every((d) => d.events === 0) ? (
-          <EmptyNote>No integration events in the last 7 days yet. Fire a test event or run an import to populate this.</EmptyNote>
-        ) : (
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="day" tickLine={false} axisLine={false} {...AXIS} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={34} {...AXIS} />
-                <Tooltip {...TOOLTIP_STYLE} cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }} />
-                <Bar dataKey="events" name="Events" fill="hsl(var(--chart-moss))" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </SectionCard>
+        {/* 11 — event volume chart */}
+        <SectionCard title="Integration event volume — last 7 days" icon={<BarChart3 className="h-4 w-4 text-muted-foreground" />}>
+          {chartData.every((d) => d.events === 0) ? (
+            <EmptyNote>No integration events in the last 7 days yet. Fire a test event or run an import to populate this.</EmptyNote>
+          ) : (
+            <div className="h-44">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="day" tickLine={false} axisLine={false} {...AXIS} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={34} {...AXIS} />
+                  <Tooltip {...TOOLTIP_STYLE} cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }} />
+                  <Bar dataKey="events" name="Events" fill="hsl(var(--chart-moss))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </SectionCard>
+      </div>
 
       {/* 12 — security & data note */}
       <SectionCard title="Security & data note" icon={<Shield className="h-4 w-4 text-muted-foreground" />}>
