@@ -77,4 +77,11 @@ test.describe("Calendar view modes", () => {
     await group.getByRole("button", { name: /cadence/i }).click()
     await expect(page.locator("[class*='calendar'], [class*='grid'], main").first()).toBeVisible({ timeout: 10_000 })
   })
+
+  test("month cells do not nest event buttons inside interactive buttons", async ({ page }) => {
+    const cells = page.locator('[role="grid"][aria-label^="Month grid"] [role="gridcell"]')
+    await expect(cells.first()).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[role="grid"][aria-label^="Month grid"] button[role="gridcell"]')).toHaveCount(0)
+    await expect(page.locator('[role="grid"][aria-label^="Month grid"] button button')).toHaveCount(0)
+  })
 })

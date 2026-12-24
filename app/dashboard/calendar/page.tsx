@@ -302,7 +302,7 @@ export default function CalendarWorkspace() {
   const taskTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // keyboard navigation of the month grid
-  const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const dayRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const pendingFocus = useRef(false)
 
   useEffect(() => {
@@ -1006,12 +1006,11 @@ export default function CalendarWorkspace() {
                     const isTodayCell = isSameDay(day, new Date())
                     const isFocused = isSameDay(day, focusedDay)
                     return (
-                      <button
+                      <div
                         key={key}
                         ref={(el) => {
                           dayRefs.current[key] = el
                         }}
-                        type="button"
                         role="gridcell"
                         tabIndex={isFocused ? 0 : -1}
                         aria-label={`${format(day, "EEEE d MMMM yyyy")}, ${dayEvents.length} event${dayEvents.length === 1 ? "" : "s"}`}
@@ -1023,7 +1022,7 @@ export default function CalendarWorkspace() {
                         }}
                         onKeyDown={(e) => onGridKeyDown(e, day)}
                         className={cn(
-                          "flex min-h-28 flex-col gap-1 rounded-md border-t-0 border-x-0 border-b-0 p-1.5 text-left align-top transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          "flex min-h-28 cursor-pointer flex-col gap-1 rounded-md border-t-0 border-x-0 border-b-0 p-1.5 text-left align-top transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           inMonth ? "bg-background" : "bg-muted/30",
                           isTodayCell && "ring-1 ring-inset ring-primary/50",
                         )}
@@ -1043,7 +1042,7 @@ export default function CalendarWorkspace() {
                             <span className="text-[11px] text-muted-foreground">+{dayEvents.length - 3} more</span>
                           )}
                         </span>
-                      </button>
+                      </div>
                     )
                   })}
                 </div>
