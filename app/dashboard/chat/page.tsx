@@ -18,7 +18,8 @@
  *  3  Conversation header (participants, admin group-info edit, toggles)
  *  4  Message stream (day dividers, replies, edit/delete/restore, reactions,
  *     permanent delete behind a confirm)
- *  5  Composer (Enter send, Shift+Enter newline, emoji picks, @autocomplete,
+ *  5  Composer (Enter send, Shift+Enter newline, searchable emoji picker,
+ *     @autocomplete,
  *     reply quoting, edit-in-place; attachments honestly disabled — the only
  *     verified upload API in this app is the avatar route)
  *  6  Right rail · Members (admin markers, DM mute/block, presence demo label)
@@ -65,6 +66,7 @@ import {
   CheckCheck,
   Crown,
   Lock,
+  Loader2,
   MessageCircle,
   MessagesSquare,
   Paperclip,
@@ -89,6 +91,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -96,6 +106,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -204,7 +215,98 @@ interface Profile {
   avatar?: string | null
 }
 
-const EMOJI_PICKS = ["👍", "❤️", "😂", "🎉", "🙏", "👀", "✅", "🔥"]
+type EmojiEntry = { emoji: string; label: string }
+
+const EMOJI_CATEGORIES: { title: string; items: EmojiEntry[] }[] = [
+  {
+    title: "Smileys",
+    items: [
+      { emoji: "😀", label: "Grinning face" }, { emoji: "😃", label: "Smiling face" },
+      { emoji: "😄", label: "Smiling eyes" }, { emoji: "😁", label: "Beaming face" },
+      { emoji: "😆", label: "Laughing face" }, { emoji: "😂", label: "Tears of joy" },
+      { emoji: "🤣", label: "Rolling laughing" }, { emoji: "😊", label: "Smiling blush" },
+      { emoji: "🙂", label: "Slight smile" }, { emoji: "🙃", label: "Upside down" },
+      { emoji: "😉", label: "Wink" }, { emoji: "😍", label: "Heart eyes" },
+      { emoji: "🥰", label: "Smiling hearts" }, { emoji: "😘", label: "Blowing a kiss" },
+      { emoji: "😎", label: "Cool" }, { emoji: "🤔", label: "Thinking" },
+      { emoji: "🤗", label: "Hugging" }, { emoji: "😭", label: "Crying" },
+      { emoji: "😴", label: "Sleeping" }, { emoji: "🤩", label: "Star struck" },
+    ],
+  },
+  {
+    title: "People & gestures",
+    items: [
+      { emoji: "👋", label: "Wave" }, { emoji: "🤚", label: "Raised back of hand" },
+      { emoji: "👌", label: "OK hand" }, { emoji: "✌️", label: "Victory" },
+      { emoji: "🤞", label: "Crossed fingers" }, { emoji: "🤟", label: "Love you" },
+      { emoji: "👀", label: "Eyes" }, { emoji: "🙌", label: "Raising hands" },
+      { emoji: "👏", label: "Clapping" }, { emoji: "🤝", label: "Handshake" },
+      { emoji: "🙏", label: "Thanks" }, { emoji: "💪", label: "Strong" },
+      { emoji: "👍", label: "Thumbs up" }, { emoji: "👎", label: "Thumbs down" },
+      { emoji: "🫶", label: "Heart hands" }, { emoji: "💃", label: "Dancing" },
+    ],
+  },
+  {
+    title: "Nature",
+    items: [
+      { emoji: "🐶", label: "Dog" }, { emoji: "🐱", label: "Cat" },
+      { emoji: "🦊", label: "Fox" }, { emoji: "🐻", label: "Bear" },
+      { emoji: "🌸", label: "Cherry blossom" }, { emoji: "🌻", label: "Sunflower" },
+      { emoji: "🌈", label: "Rainbow" }, { emoji: "☀️", label: "Sun" },
+      { emoji: "🌙", label: "Moon" }, { emoji: "⭐", label: "Star" },
+      { emoji: "🔥", label: "Fire" }, { emoji: "✨", label: "Sparkles" },
+    ],
+  },
+  {
+    title: "Food & drink",
+    items: [
+      { emoji: "🍎", label: "Apple" }, { emoji: "🍕", label: "Pizza" },
+      { emoji: "🍔", label: "Burger" }, { emoji: "🍟", label: "Fries" },
+      { emoji: "🍩", label: "Doughnut" }, { emoji: "🎂", label: "Birthday cake" },
+      { emoji: "☕", label: "Coffee" }, { emoji: "🧋", label: "Bubble tea" },
+      { emoji: "🥂", label: "Cheers" }, { emoji: "🍻", label: "Beers" },
+    ],
+  },
+  {
+    title: "Activities",
+    items: [
+      { emoji: "⚽", label: "Soccer" }, { emoji: "🏀", label: "Basketball" },
+      { emoji: "🎮", label: "Video game" }, { emoji: "🎨", label: "Art" },
+      { emoji: "🎵", label: "Music" }, { emoji: "🎤", label: "Microphone" },
+      { emoji: "🏆", label: "Trophy" }, { emoji: "🎉", label: "Party popper" },
+    ],
+  },
+  {
+    title: "Travel",
+    items: [
+      { emoji: "🚗", label: "Car" }, { emoji: "🚲", label: "Bicycle" },
+      { emoji: "✈️", label: "Airplane" }, { emoji: "🚀", label: "Rocket" },
+      { emoji: "🏠", label: "Home" }, { emoji: "🏖️", label: "Beach" },
+      { emoji: "🌍", label: "Earth" }, { emoji: "🚆", label: "Train" },
+    ],
+  },
+  {
+    title: "Objects",
+    items: [
+      { emoji: "💡", label: "Light bulb" }, { emoji: "📱", label: "Phone" },
+      { emoji: "💻", label: "Laptop" }, { emoji: "📚", label: "Books" },
+      { emoji: "✏️", label: "Pencil" }, { emoji: "📌", label: "Pin" },
+      { emoji: "🎁", label: "Gift" }, { emoji: "🔔", label: "Bell" },
+    ],
+  },
+  {
+    title: "Symbols",
+    items: [
+      { emoji: "❤️", label: "Red heart" }, { emoji: "🧡", label: "Orange heart" },
+      { emoji: "💛", label: "Yellow heart" }, { emoji: "💚", label: "Green heart" },
+      { emoji: "💙", label: "Blue heart" }, { emoji: "💜", label: "Purple heart" },
+      { emoji: "💔", label: "Broken heart" }, { emoji: "✅", label: "Check mark" },
+      { emoji: "❌", label: "Cross mark" }, { emoji: "💯", label: "Hundred points" },
+      { emoji: "♻️", label: "Recycle" }, { emoji: "🔒", label: "Lock" },
+    ],
+  },
+]
+const ALL_EMOJIS = EMOJI_CATEGORIES.flatMap((category) => category.items)
 const REACTION_CHOICES = ["👍", "❤️", "😂", "🎉", "🙏", "🔥"]
 const POLL_INTERVAL_MS = 12_000
 
@@ -310,6 +412,38 @@ function MessageSkeleton() {
   )
 }
 
+function EmojiGrid({
+  title,
+  items,
+  onSelect,
+}: {
+  title: string
+  items: EmojiEntry[]
+  onSelect: (emoji: string) => void
+}) {
+  if (items.length === 0) return null
+
+  return (
+    <CommandGroup heading={title} className="px-1">
+      <div className="grid grid-cols-8 gap-0.5">
+        {items.map((item) => (
+          <CommandItem
+            key={`${title}-${item.emoji}`}
+            value={`${item.label} ${item.emoji}`}
+            aria-label={`Insert ${item.label}`}
+            title={item.label}
+            className="flex h-9 min-h-9 w-full items-center justify-center rounded-lg p-0 text-xl"
+            onSelect={() => onSelect(item.emoji)}
+          >
+            <span aria-hidden="true">{item.emoji}</span>
+            <span className="sr-only">{item.label}</span>
+          </CommandItem>
+        ))}
+      </div>
+    </CommandGroup>
+  )
+}
+
 /* ================================================================ page */
 
 export default function ChatWorkspace() {
@@ -333,6 +467,10 @@ export default function ChatWorkspace() {
 
   const [search, setSearch] = useState("")
   const [draft, setDraft] = useState("")
+  const [emojiPickerOpen, setEmojiPickerOpen] = useState(false)
+  const [emojiSearch, setEmojiSearch] = useState("")
+  const [emojiCategory, setEmojiCategory] = useState(EMOJI_CATEGORIES[0].title)
+  const [recentEmojis, setRecentEmojis] = useState<string[]>([])
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
   const [editing, setEditing] = useState<ChatMessage | null>(null)
   const [sending, setSending] = useState(false)
@@ -590,6 +728,13 @@ export default function ChatWorkspace() {
     const el = streamRef.current
     if (el) el.scrollTop = el.scrollHeight
   }, [messages.length, selectedChatId])
+
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = "auto"
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`
+  }, [draft, selectedChatId])
 
   /* -------------------------------------------------------- 2 · sidebar */
 
@@ -959,6 +1104,46 @@ export default function ChatWorkspace() {
     },
     [draft, mentionPopup],
   )
+
+  const insertEmoji = useCallback(
+    (emoji: string) => {
+      const textarea = textareaRef.current
+      const start = Math.max(0, Math.min(textarea?.selectionStart ?? draft.length, draft.length))
+      const end = Math.max(start, Math.min(textarea?.selectionEnd ?? start, draft.length))
+      const next = `${draft.slice(0, start)}${emoji}${draft.slice(end)}`
+      const cursor = start + emoji.length
+
+      setDraft(next)
+      setRecentEmojis((previous) => [emoji, ...previous.filter((item) => item !== emoji)].slice(0, 12))
+      setEmojiPickerOpen(false)
+      setEmojiSearch("")
+      syncMentionPopup(next, cursor)
+
+      requestAnimationFrame(() => {
+        const el = textareaRef.current
+        if (el) {
+          el.focus()
+          el.setSelectionRange(cursor, cursor)
+        }
+      })
+    },
+    [draft, syncMentionPopup],
+  )
+
+  const recentEmojiEntries = useMemo(
+    () =>
+      recentEmojis
+        .map((emoji) => ALL_EMOJIS.find((item) => item.emoji === emoji))
+        .filter((item): item is EmojiEntry => item !== undefined),
+    [recentEmojis],
+  )
+  const matchingEmojiEntries = useMemo(() => {
+    const term = emojiSearch.trim().toLocaleLowerCase()
+    if (!term) return []
+    return ALL_EMOJIS.filter((item) =>
+      `${item.label} ${item.emoji}`.toLocaleLowerCase().includes(term),
+    )
+  }, [emojiSearch])
 
   /* ---------------------------------------------------- dialogs (10 + 11) */
 
@@ -1652,22 +1837,130 @@ export default function ChatWorkspace() {
                       </div>
                     )}
                     <form
-                      className="flex items-end gap-2"
+                      className="flex items-end gap-2 sm:gap-3"
                       onSubmit={(e) => {
                         e.preventDefault()
                         sendMessage()
                       }}
                     >
-                      <div className="relative flex-1">
+                      <div className="relative flex min-w-0 flex-1 items-end gap-1.5 rounded-[1.4rem] border bg-background px-2 py-1.5 shadow-sm transition-colors focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+                        <Popover
+                          open={emojiPickerOpen}
+                          onOpenChange={(open) => {
+                            setEmojiPickerOpen(open)
+                            if (!open) setEmojiSearch("")
+                          }}
+                        >
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="ghost"
+                              className="h-9 w-9 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+                              aria-label="Open emoji picker"
+                              aria-expanded={emojiPickerOpen}
+                              title="Add emoji"
+                              disabled={sending}
+                            >
+                              <Smile className="h-5 w-5" aria-hidden="true" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent
+                            side="top"
+                            align="start"
+                            sideOffset={10}
+                            className="w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl p-0"
+                          >
+                            <div className="border-b px-3 py-2.5">
+                              <p className="text-sm font-semibold">Emoji</p>
+                              <p className="text-[11px] text-muted-foreground">Search or browse to add an emoji</p>
+                            </div>
+                            <Command shouldFilter={false} className="rounded-none">
+                              <CommandInput
+                                value={emojiSearch}
+                                onValueChange={setEmojiSearch}
+                                placeholder="Search emojis…"
+                                aria-label="Search emojis"
+                                className="h-10"
+                              />
+                              {!emojiSearch.trim() && (
+                                <div
+                                  className="grid grid-cols-4 gap-1 border-b px-2 py-2"
+                                  role="group"
+                                  aria-label="Emoji categories"
+                                >
+                                  {EMOJI_CATEGORIES.map((category) => (
+                                    <button
+                                      key={category.title}
+                                      type="button"
+                                      aria-pressed={emojiCategory === category.title}
+                                      onClick={() => setEmojiCategory(category.title)}
+                                      className={cn(
+                                        "rounded-lg px-1.5 py-1.5 text-[10px] font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                        emojiCategory === category.title
+                                          ? "bg-primary/10 text-primary"
+                                          : "text-muted-foreground",
+                                      )}
+                                    >
+                                      {category.title === "People & gestures"
+                                        ? "People"
+                                        : category.title === "Food & drink"
+                                          ? "Food"
+                                          : category.title}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              <CommandList className="max-h-[min(55dvh,20rem)] px-2 pb-2">
+                                {emojiSearch.trim() ? (
+                                  <EmojiGrid
+                                    title="Search results"
+                                    items={matchingEmojiEntries}
+                                    onSelect={insertEmoji}
+                                  />
+                                ) : (
+                                  <>
+                                    <EmojiGrid
+                                      title="Recently used"
+                                      items={recentEmojiEntries}
+                                      onSelect={insertEmoji}
+                                    />
+                                    {EMOJI_CATEGORIES.map((category) =>
+                                      category.title === emojiCategory ? (
+                                        <EmojiGrid
+                                          key={category.title}
+                                          title={category.title}
+                                          items={category.items}
+                                          onSelect={insertEmoji}
+                                        />
+                                      ) : null,
+                                    )}
+                                  </>
+                                )}
+                                {emojiSearch.trim() && matchingEmojiEntries.length === 0 && (
+                                  <CommandEmpty className="py-6 text-xs text-muted-foreground">
+                                    No emoji found. Try another search.
+                                  </CommandEmpty>
+                                )}
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
                         <Label htmlFor="chat-composer" className="sr-only">
                           Message in {selectedChat.name}
                         </Label>
+                        <p id="chat-composer-help" className="sr-only">
+                          Press Enter to send. Press Shift and Enter together to start a new line.
+                        </p>
                         <Textarea
                           id="chat-composer"
+                          name="message"
+                          autoComplete="off"
+                          aria-describedby="chat-composer-help"
                           ref={textareaRef}
-                          rows={2}
+                          rows={1}
                           value={draft}
-                          placeholder={`Message ${selectedChat.name} — Enter sends, Shift+Enter newline, @ to mention`}
+                          placeholder={`Message ${selectedChat.name}…`}
                           onChange={(e) => {
                             setDraft(e.target.value)
                             syncMentionPopup(e.target.value, e.target.selectionStart ?? e.target.value.length)
@@ -1694,12 +1987,12 @@ export default function ChatWorkspace() {
                               sendMessage()
                             }
                           }}
-                          className="max-h-40 min-h-[2.5rem] resize-y"
+                          className="min-h-10 max-h-32 min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-2 py-2 text-sm shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-0 focus-visible:ring-offset-0"
                           disabled={sending}
                         />
                         {mentionPopup && mentionCandidates.length > 0 && (
                           <ul
-                            className="absolute bottom-full left-2 z-20 mb-1 w-64 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md"
+                            className="absolute bottom-full left-2 z-20 mb-2 w-64 overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg"
                             aria-label="Mention suggestions"
                           >
                             {mentionCandidates.map((p, i) => (
@@ -1707,13 +2000,13 @@ export default function ChatWorkspace() {
                                 <button
                                   type="button"
                                   className={cn(
-                                    "flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs hover:bg-muted",
+                                    "flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-muted",
                                     i === 0 && "bg-muted/60",
                                   )}
                                   onMouseDown={(e) => e.preventDefault()}
                                   onClick={() => applyMention(p.user.name)}
                                 >
-                                  <AtSign className="h-3.5 w-3.5 text-primary" />
+                                  <AtSign className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                                   {p.user.name}
                                   {p.isAdmin && <Badge variant="outline" className="ml-auto text-[9px]">admin</Badge>}
                                 </button>
@@ -1721,44 +2014,36 @@ export default function ChatWorkspace() {
                             ))}
                           </ul>
                         )}
-                      </div>
-                      <div className="flex items-center gap-1 pb-1">
-                        <div className="hidden items-center gap-0.5 sm:flex" aria-label="Quick emoji">
-                          {EMOJI_PICKS.slice(0, 5).map((emoji) => (
-                            <button
-                              key={emoji}
-                              type="button"
-                              aria-label={`Insert ${emoji}`}
-                              className="rounded p-1 text-sm hover:bg-muted"
-                              onClick={() => {
-                                setDraft((d) => d + emoji)
-                                textareaRef.current?.focus()
-                              }}
-                            >
-                              {emoji}
-                            </button>
-                          ))}
-                          <Smile className="h-4 w-4 text-muted-foreground/60" aria-hidden />
-                        </div>
-                        <span
-                          title="Chat file upload is not available — the only verified upload API in this app stores avatars (/api/user/avatar/upload), so attachments stay honest-disabled."
-                          className="inline-flex"
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-9 w-9 shrink-0 rounded-full text-muted-foreground"
+                          aria-label="Attach file (unavailable)"
+                          title="Attachments are not available yet"
+                          disabled
                         >
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-8 w-8"
-                            aria-label="Attach file (unavailable)"
-                            disabled
-                          >
-                            <Paperclip className="h-4 w-4" />
-                          </Button>
-                        </span>
-                        <Button className="h-8 w-8" type="submit" size="icon" aria-label="Send message" disabled={sending || !draft.trim()}>
-                          <Send className="h-4 w-4" />
+                          <Paperclip className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
+                      <Button
+                        className="h-11 w-11 shrink-0 rounded-full shadow-sm"
+                        type="submit"
+                        size="icon"
+                        aria-label={sending ? "Sending message" : "Send message"}
+                        title={sending ? "Sending…" : "Send message"}
+                        disabled={sending || !draft.trim()}
+                      >
+                        {sending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Send className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </Button>
                     </form>
+                    <p className="ml-1 mt-1.5 hidden text-[10px] text-muted-foreground sm:block">
+                      Enter to send · Shift + Enter for a new line · @ to mention
+                    </p>
                   </>
                 )}
               </div>

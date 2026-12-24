@@ -27,4 +27,21 @@ describe("responsive team chat layout", () => {
     expect(chat).toContain("xl:hidden xl:group-hover:flex xl:group-focus-within:flex")
     expect(chat).toContain('aria-pressed={active}')
   })
+
+  it("provides searchable emoji categories and inserts at the current cursor", () => {
+    expect(chat).toContain('aria-label="Open emoji picker"')
+    expect(chat).toContain('aria-label="Search emojis"')
+    expect(chat).toContain('title="Recently used"')
+    expect(chat).toContain('role="group"')
+    expect(chat).toContain("textarea?.selectionStart")
+    expect(chat).toContain("textarea?.selectionEnd")
+    expect(chat).toContain("draft.slice(0, start)}${emoji}${draft.slice(end)")
+  })
+
+  it("keeps sending and multiline keyboard behavior accessible", () => {
+    expect(chat).toContain('name="message"')
+    expect(chat).toContain('aria-label={sending ? "Sending message" : "Send message"}')
+    expect(chat).toContain('e.key === "Enter" && !e.shiftKey')
+    expect(chat).toContain('placeholder={`Message ${selectedChat.name}…`}')
+  })
 })
