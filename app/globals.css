@@ -376,7 +376,7 @@
   }
 
   .jv-dashboard-header {
-    border-color: hsl(var(--border) / 0.85);
+    border-color: hsl(var(--muted-foreground) / 0.35);
     background: hsl(var(--card) / 0.94);
     box-shadow: 0 5px 20px hsl(40 9% 10% / 0.055);
     backdrop-filter: blur(16px);
@@ -387,6 +387,7 @@
   }
 
   .jv-dashboard-page {
+    border-color: hsl(var(--muted-foreground) / 0.35);
     background:
       radial-gradient(ellipse at 2% 0%, hsl(var(--primary) / 0.035), transparent 42%),
       hsl(var(--background));

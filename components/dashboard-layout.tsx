@@ -853,7 +853,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Page Content */}
-        <main className="jv-dashboard-page min-w-0 flex-1 overflow-hidden rounded-[1.25rem] border border-border/60 bg-background shadow-sm">
+        <main className="jv-dashboard-page min-w-0 flex-1 overflow-hidden rounded-[1.25rem] border bg-background shadow-sm">
           <div
             className="h-full overflow-y-auto overflow-x-hidden rounded-[1.25rem]"
             data-density={settings.density === "compact" ? "compact" : "comfortable"}
