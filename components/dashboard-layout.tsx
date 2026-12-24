@@ -855,13 +855,23 @@ export default function DashboardLayout({
         {/* Page Content */}
         <main className="jv-dashboard-page min-w-0 flex-1 overflow-hidden rounded-[1.25rem] border bg-background shadow-sm">
           <div
-            className="h-full overflow-y-auto overflow-x-hidden rounded-[1.25rem]"
+            className={cn(
+              "h-full rounded-[1.25rem]",
+              pathname === "/dashboard/chat" ? "overflow-hidden" : "overflow-y-auto overflow-x-hidden",
+            )}
             data-density={settings.density === "compact" ? "compact" : "comfortable"}
           >
             <div
               className={cn(
-                "dashboard-content jv-dashboard-content w-full min-w-0 px-3 pb-5 sm:px-4 lg:px-6",
-                pathname === "/dashboard/settings" ? "pt-2" : "pt-5",
+                "dashboard-content jv-dashboard-content w-full min-w-0",
+                pathname === "/dashboard/chat"
+                  ? "flex h-full min-h-0 flex-col overflow-hidden p-0"
+                  : "px-3 pb-5 sm:px-4 lg:px-6",
+                pathname === "/dashboard/settings"
+                  ? "pt-2"
+                  : pathname === "/dashboard/chat"
+                    ? ""
+                    : "pt-5",
               )}
             >
               {children}

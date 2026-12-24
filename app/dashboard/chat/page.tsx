@@ -55,6 +55,7 @@ import {
   YAxis,
 } from "recharts"
 import {
+  ArrowLeft,
   Archive,
   ArchiveRestore,
   AtSign,
@@ -339,6 +340,7 @@ export default function ChatWorkspace() {
   const [railTab, setRailTab] = useState<"members" | "stats" | "mentions" | "archive">(
     "members",
   )
+  const [showDetails, setShowDetails] = useState(false)
   const [mentionFeed, setMentionFeed] = useState<MentionNotification[]>([])
   const [markingAllRead, setMarkingAllRead] = useState(false)
   const [confirmPermanent, setConfirmPermanent] = useState<ChatMessage | null>(null)
@@ -1111,15 +1113,17 @@ export default function ChatWorkspace() {
   const isDMBlocked = selectedChat?.settings?.isBlocked === true
 
   return (
-    <div className="flex h-[calc(100svh-4rem)] min-h-0 flex-col gap-0 lg:h-[calc(100svh-3.5rem)]">
+    <div className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden">
       {/* ============================ 1 · page header / sync bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+      <div className="flex shrink-0 flex-col gap-3 border-b bg-card/30 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <div>
-          <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <MessagesSquare className="h-5 w-5 text-primary" />
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <MessagesSquare className="h-5 w-5" aria-hidden="true" />
+            </span>
             Team chat
             {totalUnread > 0 && (
-              <Badge variant="secondary" className="ml-1">
+              <Badge variant="secondary" className="ml-1 tabular-nums">
                 {totalUnread} unread
               </Badge>
             )}
@@ -1130,46 +1134,90 @@ export default function ChatWorkspace() {
               : "Pick a conversation or start a new one"}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-muted-foreground" title="Chat updates arrive by polling — Neon Realtime only backs notifications">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <span className="hidden text-[11px] text-muted-foreground sm:inline" title="Chat updates arrive by polling — Neon Realtime only backs notifications">
             polling · {lastSync ? `synced ${relativeTime(lastSync)}` : "waiting"}
           </span>
           <Button
             size="sm"
             variant="ghost"
+            className="h-8 w-8 px-0 sm:h-9 sm:w-auto sm:px-3"
             disabled={markingAllRead || unreadChatCount === 0}
             onClick={markAllChatsRead}
+            aria-label="Mark all conversations read"
             title="Advance your read marker on every conversation that still has unread messages"
           >
-            <CheckCheck className={cn("mr-1 h-4 w-4", markingAllRead && "animate-pulse")} />
-            Mark all read
+            <CheckCheck className={cn("h-4 w-4 sm:mr-1", markingAllRead && "animate-pulse")} aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Mark all read</span>
           </Button>
           <Button
             size="sm"
             variant="ghost"
+            className="h-8 w-8 px-0 sm:h-9 sm:w-auto sm:px-3"
             disabled={refreshing}
+            aria-label="Refresh conversations"
+            title="Refresh conversations"
             onClick={async () => {
               setRefreshing(true)
               await Promise.all([loadChats({ silent: true }), selectedChatId ? loadMessages(selectedChatId, { silent: true }) : Promise.resolve()])
               setRefreshing(false)
             }}
           >
-            <RefreshCw className={cn("mr-1 h-4 w-4", refreshing && "animate-spin")} />
-            Refresh
+            <RefreshCw className={cn("h-4 w-4 sm:mr-1", refreshing && "animate-spin")} aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Refresh</span>
           </Button>
-          <Button size="sm" onClick={() => setShowStartDm(true)}>
-            <MessageCircle className="mr-1 h-4 w-4" /> New DM
+          <Button
+            size="sm"
+            className="h-8 w-8 px-0 sm:h-9 sm:w-auto sm:px-3"
+            onClick={() => setShowStartDm(true)}
+            aria-label="Start a direct message"
+            title="Start a direct message"
+          >
+            <MessageCircle className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">New DM</span>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setShowCreateGroup(true)}>
-            <Plus className="mr-1 h-4 w-4" /> New group
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 w-8 px-0 sm:h-9 sm:w-auto sm:px-3"
+            onClick={() => setShowCreateGroup(true)}
+            aria-label="Create a group chat"
+            title="Create a group chat"
+          >
+            <Plus className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">New group</span>
+          </Button>
+          <Button
+            size="icon"
+            variant="outline"
+            className="h-8 w-8 xl:hidden"
+            onClick={() => setShowDetails(true)}
+            aria-label="Open chat details"
+            title="Open chat details"
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 lg:grid-cols-[280px_minmax(0,1fr)_320px] xl:grid-cols-[300px_minmax(0,1fr)_340px]">
+      <div className="relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_340px]">
         {/* ============================ 2 · chat list sidebar */}
-        <aside className="flex min-h-0 flex-col border-r bg-card/40" aria-label="Conversations">
-          <div className="space-y-2 p-3">
+        <aside
+          className={cn(
+            "min-w-0 min-h-0 flex-col bg-card/40 md:flex md:border-r",
+            selectedChat ? "hidden" : "flex",
+          )}
+          aria-label="Conversations"
+        >
+          <div className="space-y-3 border-b p-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Conversations
+              </h2>
+              <span className="text-[10px] tabular-nums text-muted-foreground">
+                {visibleChats.pinned.length + visibleChats.groups.length + visibleChats.dms.length}
+              </span>
+            </div>
             <Label htmlFor="chat-search" className="sr-only">
               Search chats
             </Label>
@@ -1190,7 +1238,7 @@ export default function ChatWorkspace() {
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
             {chatsLoading ? (
               <div className="space-y-2 p-2">
                 {[0, 1, 2, 3].map((i) => (
@@ -1242,7 +1290,13 @@ export default function ChatWorkspace() {
         </aside>
 
         {/* ============================ 3–5 · conversation column */}
-        <section className="flex min-h-0 flex-col" aria-label="Conversation">
+        <section
+          className={cn(
+            "min-w-0 min-h-0 flex-col overflow-hidden",
+            selectedChat ? "flex" : "hidden md:flex",
+          )}
+          aria-label="Conversation"
+        >
           {!selectedChat ? (
             <div className="flex flex-1 items-center justify-center">
               <EmptyNote>
@@ -1252,8 +1306,18 @@ export default function ChatWorkspace() {
           ) : (
             <>
               {/* 3 · header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-card/60 px-4 py-3">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b bg-card/60 px-3 py-2 sm:px-4 sm:py-3">
                 <div className="flex min-w-0 items-center gap-2">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 shrink-0 md:hidden"
+                    onClick={() => setSelectedChatId(null)}
+                    aria-label="Back to conversations"
+                    title="Back to conversations"
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  </Button>
                   <AvatarCircle name={selectedChat.name} avatar={selectedChat.avatar} size={34} />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -1282,9 +1346,11 @@ export default function ChatWorkspace() {
                 </div>
                 <div className="flex items-center gap-1">
                   {selectedChat.type === "group" && selectedChat.isGroupAdmin && (
-                    <Button className="h-8 text-xs"
+                    <Button
+                      className="h-8 text-xs"
                       size="sm"
                       variant="ghost"
+                      aria-label="Edit group details"
                       onClick={() => {
                         setGroupInfoForm({
                           name: selectedChat.name,
@@ -1293,7 +1359,8 @@ export default function ChatWorkspace() {
                         setShowGroupInfo(true)
                       }}
                     >
-                      <Pencil className="mr-1 h-3.5 w-3.5" /> Edit info
+                      <Pencil className="h-3.5 w-3.5 sm:mr-1" aria-hidden="true" />
+                      <span className="hidden sm:inline">Edit info</span>
                     </Button>
                   )}
                   <Button
@@ -1351,7 +1418,7 @@ export default function ChatWorkspace() {
                 role="log"
                 aria-live="polite"
                 aria-label={`Messages in ${selectedChat.name}`}
-                className="min-h-0 flex-1 overflow-y-auto bg-muted/20 py-3"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/20 py-3"
               >
                 {messagesLoading ? (
                   <MessageSkeleton />
@@ -1384,7 +1451,7 @@ export default function ChatWorkspace() {
                               <AvatarCircle name={msg.sender.name} avatar={msg.sender.avatar} size={28} />
                             )}
                           </div>
-                          <div className={cn("flex min-w-0 max-w-[70%] flex-col gap-1", own && "items-end")}>
+                          <div className={cn("flex min-w-0 max-w-[85%] flex-col gap-1 sm:max-w-[70%]", own && "items-end")}>
                             {!groupedWithPrev && (
                               <span className="px-1 text-[11px] font-medium text-muted-foreground">
                                 {own ? "You" : msg.sender.name}
@@ -1552,7 +1619,7 @@ export default function ChatWorkspace() {
               </div>
 
               {/* 5 · composer */}
-              <div className="relative border-t bg-card px-3 py-3">
+              <div className="relative shrink-0 border-t bg-card px-3 py-2 sm:py-3">
                 {isDMBlocked ? (
                   <p className="py-2 text-center text-xs text-muted-foreground">
                     Unblock this conversation (banner above) to send messages.
@@ -1656,7 +1723,7 @@ export default function ChatWorkspace() {
                         )}
                       </div>
                       <div className="flex items-center gap-1 pb-1">
-                        <div className="flex items-center gap-0.5" aria-label="Quick emoji">
+                        <div className="hidden items-center gap-0.5 sm:flex" aria-label="Quick emoji">
                           {EMOJI_PICKS.slice(0, 5).map((emoji) => (
                             <button
                               key={emoji}
@@ -1700,7 +1767,28 @@ export default function ChatWorkspace() {
         </section>
 
         {/* ============================ 6–9 · right rail */}
-        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-l bg-card/30 p-3" aria-label="Chat details">
+        <aside
+          className={cn(
+            "min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain border-l bg-card/30 p-3",
+            showDetails
+              ? "absolute inset-0 z-30 flex bg-background shadow-xl xl:static xl:z-auto xl:bg-card/30 xl:shadow-none"
+              : "hidden xl:flex",
+          )}
+          aria-label="Chat details"
+        >
+          <div className="flex shrink-0 items-center justify-between xl:hidden">
+            <h2 className="text-sm font-semibold">Chat details</h2>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              onClick={() => setShowDetails(false)}
+              aria-label="Close chat details"
+              title="Close chat details"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
           <div className="grid grid-cols-4 gap-1 rounded-lg bg-muted/60 p-1 text-xs" role="tablist" aria-label="Rail tabs">
             {(
               [
@@ -1937,6 +2025,7 @@ export default function ChatWorkspace() {
                                 if (chatId && chats.some((c) => c.id === chatId)) {
                                   setSelectedChatId(chatId)
                                   setRailTab("members")
+                                  setShowDetails(false)
                                 } else if (link) {
                                   // Pre-chat mention rows carry a route instead of a chatId.
                                   router.push(link)
@@ -2233,43 +2322,40 @@ function ChatRow({
   return (
     <div
       className={cn(
-        "group relative mb-0.5 flex cursor-pointer items-start gap-2 rounded-lg px-3 py-2 text-sm transition-colors",
+        "group relative mb-0.5 flex cursor-pointer items-start gap-2 rounded-lg py-2 pl-3 pr-24 text-sm transition-colors xl:px-3",
         active ? "bg-primary/10" : "hover:bg-muted/60",
       )}
-      onClick={() => onSelect(chat.id)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault()
-          onSelect(chat.id)
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      aria-current={active ? "true" : undefined}
     >
-      <AvatarCircle name={chat.name} avatar={chat.avatar} size={32} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <p className={cn("truncate text-xs font-semibold", active && "text-primary")}>{chat.name}</p>
-          {chat.isMuted && <BellOff className="h-3 w-3 shrink-0 text-muted-foreground" />}
-          <span className="ml-auto shrink-0 text-[9px] text-muted-foreground">
-            {chat.lastMessageTime ? relativeTime(chat.lastMessageTime) : ""}
-          </span>
+      <button
+        type="button"
+        className="flex min-w-0 flex-1 items-start gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        onClick={() => onSelect(chat.id)}
+        aria-pressed={active}
+      >
+        <AvatarCircle name={chat.name} avatar={chat.avatar} size={32} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <p className={cn("truncate text-xs font-semibold", active && "text-primary")}>{chat.name}</p>
+            {chat.isMuted && <BellOff className="h-3 w-3 shrink-0 text-muted-foreground" />}
+            <span className="ml-auto shrink-0 text-[9px] text-muted-foreground">
+              {chat.lastMessageTime ? relativeTime(chat.lastMessageTime) : ""}
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <p className="truncate text-[11px] text-muted-foreground">{chat.preview}</p>
+            {chat.unreadCount > 0 && (
+              <Badge
+                className="ml-auto h-4 shrink-0 min-w-4 px-1 text-center text-[9px] leading-4"
+                variant={chat.isMuted ? "secondary" : "default"}
+              >
+                {chat.unreadCount}
+              </Badge>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          <p className="truncate text-[11px] text-muted-foreground">{chat.preview}</p>
-          {chat.unreadCount > 0 && (
-            <Badge
-              className="ml-auto h-4 shrink-0 min-w-4 px-1 text-center text-[9px] leading-4"
-              variant={chat.isMuted ? "secondary" : "default"}
-            >
-              {chat.unreadCount}
-            </Badge>
-          )}
-        </div>
-      </div>
+      </button>
       {/* hover controls */}
-      <div className="absolute right-1 top-1 hidden gap-0.5 rounded-md bg-card/95 p-0.5 shadow-sm group-hover:flex">
+      <div className="absolute right-1 top-1 flex gap-0.5 rounded-md bg-card/95 p-0.5 shadow-sm xl:hidden xl:group-hover:flex xl:group-focus-within:flex">
         <button
           type="button"
           aria-label={chat.isPinned ? "Unpin" : "Pin"}
