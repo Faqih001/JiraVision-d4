@@ -77,7 +77,7 @@ type Profile = {
   language?: string | null
   timezone?: string | null
   emailVerified?: boolean
-  createdAt?: string | null
+  createdAt?: string | Date | null
 }
 
 type SettingsMap = Record<string, unknown>
