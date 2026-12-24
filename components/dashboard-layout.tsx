@@ -155,6 +155,7 @@ export default function DashboardLayout({
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const isMobile = useMobile()
   const [sidebarUsesOverlay, setSidebarUsesOverlay] = useState(false)
+  const sidebarIsCollapsed = sidebarCollapsed && !(sidebarUsesOverlay && mobileSidebarOpen)
   const [searchFocused, setSearchFocused] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const searchInputRef = useRef<HTMLInputElement>(null)
@@ -599,14 +600,18 @@ export default function DashboardLayout({
       <aside
         className={cn(
           "jv-dashboard-sidebar fixed inset-y-2 left-2 z-50 flex h-[calc(100vh-1rem)] h-[calc(100dvh-1rem)] shrink-0 flex-col rounded-[1.25rem] border transition-all duration-300 ease-in-out lg:relative lg:inset-auto lg:h-full",
-          mobileSidebarOpen && sidebarUsesOverlay ? "w-[250px]" : sidebarCollapsed ? "w-[70px]" : "w-[250px]",
-          mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+          mobileSidebarOpen && sidebarUsesOverlay
+            ? "w-[min(18rem,calc(100vw-1rem))]"
+            : sidebarIsCollapsed
+              ? "w-[70px]"
+              : "w-[250px]",
+          mobileSidebarOpen ? "translate-x-0" : "-translate-x-[calc(100%+0.5rem)] lg:translate-x-0",
         )}
       >
         {/* Sidebar Header */}
         <div className="jv-dashboard-sidebar-header flex h-16 items-center justify-between border-b px-4">
           <Link href="/dashboard" className="jv-dashboard-brand flex items-center gap-2">
-            <div className={cn("rounded-xl bg-white/10 p-1 shadow-inner", sidebarCollapsed ? "mx-auto" : "")}>
+            <div className={cn("rounded-xl bg-white/10 p-1 shadow-inner", sidebarIsCollapsed ? "mx-auto" : "")}>
               <Image 
                 src="/jiravision_logo.png" 
                 alt="JiraVision"
@@ -616,7 +621,7 @@ export default function DashboardLayout({
                 loading="eager"
               />
             </div>
-            {!sidebarCollapsed && <span className="font-bold text-xl">JiraVision</span>}
+            {!sidebarIsCollapsed && <span className="font-bold text-xl">JiraVision</span>}
           </Link>
           <Button
             variant="ghost"
@@ -632,13 +637,13 @@ export default function DashboardLayout({
         {/* Sidebar Navigation */}
         <div className="jv-dashboard-nav flex-1 overflow-y-auto py-4">
           {navCategories.map((category, idx) => (
-            <div key={idx} className={cn("mb-4", sidebarCollapsed ? "px-2" : "px-4")}>
-              {!sidebarCollapsed && (
+            <div key={idx} className={cn("mb-4", sidebarIsCollapsed ? "px-2" : "px-4")}>
+              {!sidebarIsCollapsed && (
                 <h3 className="jv-dashboard-nav-label mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em]">
                   {category.title}
                 </h3>
               )}
-              <ul className={cn("space-y-1", sidebarCollapsed && "border-t pt-2 first:border-t-0")}>
+              <ul className={cn("space-y-1", sidebarIsCollapsed && "border-t pt-2 first:border-t-0")}>
                 {category.items.map((item, itemIdx) => {
                   const count = item.badge ? newCounts[item.badge] : null
                   return (
@@ -648,14 +653,14 @@ export default function DashboardLayout({
                         className={cn(
                           "jv-dashboard-nav-link flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all",
                           item.active && "is-active",
-                          sidebarCollapsed && "justify-center px-0",
+                          sidebarIsCollapsed && "justify-center px-0",
                         )}
                         aria-current={item.active ? "page" : undefined}
-                        title={sidebarCollapsed ? item.title : undefined}
+                        title={sidebarIsCollapsed ? item.title : undefined}
                       >
                         <div className="relative">
                           <span className="text-current">{item.icon}</span>
-                          {sidebarCollapsed && count ? (
+                          {sidebarIsCollapsed && count ? (
                             <Badge
                               aria-hidden="true"
                               className="absolute -right-2.5 -top-2 h-4 min-w-4 justify-center border-0 px-1 text-[10px] leading-none"
@@ -664,8 +669,8 @@ export default function DashboardLayout({
                             </Badge>
                           ) : null}
                         </div>
-                        <span className={cn(sidebarCollapsed && "sr-only")}>{item.title}</span>
-                        {!sidebarCollapsed && count ? (
+                        <span className={cn(sidebarIsCollapsed && "sr-only")}>{item.title}</span>
+                        {!sidebarIsCollapsed && count ? (
                           <Badge
                             aria-hidden="true"
                             className="ml-auto h-5 min-w-5 justify-center border-0 px-1.5 text-[11px] leading-none"
@@ -697,14 +702,14 @@ export default function DashboardLayout({
             variant="ghost"
             onClick={() => void logout()}
             aria-label="Log out"
-            title={sidebarCollapsed ? "Log out" : undefined}
+            title={sidebarIsCollapsed ? "Log out" : undefined}
             className={cn(
               "jv-dashboard-logout h-10 w-full justify-start gap-3 rounded-xl px-3",
-              sidebarCollapsed && "justify-center px-0",
+              sidebarIsCollapsed && "justify-center px-0",
             )}
           >
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className={cn("truncate", sidebarCollapsed && "sr-only")}>Log out</span>
+            <span className={cn("truncate", sidebarIsCollapsed && "sr-only")}>Log out</span>
           </Button>
         </div>
       </aside>
