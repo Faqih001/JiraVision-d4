@@ -108,6 +108,17 @@ describe("dashboard top bar", () => {
   })
 })
 
+describe("mobile sidebar", () => {
+  it("keeps the drawer fully off-canvas while closed and expands its labels when opened", () => {
+    expect(layout).toContain("-translate-x-[calc(100%+0.5rem)] lg:translate-x-0")
+    expect(layout).toContain(
+      "const sidebarIsCollapsed = sidebarCollapsed && !(sidebarUsesOverlay && mobileSidebarOpen)",
+    )
+    expect(layout).toContain('sidebarIsCollapsed && "sr-only"')
+    expect(layout).toContain('mobileSidebarOpen && sidebarUsesOverlay')
+  })
+})
+
 describe("language picker", () => {
   it("replaces Google's wordy select with a searchable flag list", () => {
     expect(translate).toContain("<CommandInput")
