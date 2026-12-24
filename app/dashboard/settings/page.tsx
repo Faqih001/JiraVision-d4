@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -15,6 +15,7 @@ import {
   Link2,
   ListChecks,
   Lock,
+  MailCheck,
   Plug,
   PlugZap,
   RotateCcw,
@@ -54,6 +55,7 @@ import {
 } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
+import { SettingsLiveSync, type SettingsLiveSnapshot } from "@/components/settings-live-sync"
 import { languages, allTimezones } from "@/lib/timezones"
 import type { DashboardOverview } from "@/lib/dashboard-data"
 import type { OnboardingView } from "@/lib/onboarding/read"
@@ -134,6 +136,33 @@ const PROFILE_EMPTY: ProfileDraft = {
   timezone: "Africa/Nairobi",
 }
 
+function profileToDraft(profile: Profile): ProfileDraft {
+  return {
+    name: profile.name ?? "",
+    jobTitle: profile.jobTitle ?? "",
+    department: profile.department ?? "",
+    location: profile.location ?? "",
+    bio: profile.bio ?? "",
+    avatar: profile.avatar ?? "",
+    language: profile.language ?? "en-US",
+    timezone: profile.timezone ?? "Africa/Nairobi",
+  }
+}
+
+function profileDraftHasChanges(profile: Profile | null, draft: ProfileDraft): boolean {
+  return Boolean(
+    profile &&
+      (draft.name !== (profile.name ?? "") ||
+        draft.jobTitle !== (profile.jobTitle ?? "") ||
+        draft.department !== (profile.department ?? "") ||
+        draft.location !== (profile.location ?? "") ||
+        draft.bio !== (profile.bio ?? "") ||
+        draft.avatar !== (profile.avatar ?? "") ||
+        draft.language !== (profile.language ?? "") ||
+        draft.timezone !== (profile.timezone ?? "")),
+  )
+}
+
 const str = (v: unknown, fallback = "") => (typeof v === "string" && v ? v : fallback)
 const bool = (v: unknown, fallback = false) => (typeof v === "boolean" ? v : fallback)
 const num = (v: unknown, fallback = 0) => (typeof v === "number" && Number.isFinite(v) ? v : fallback)
@@ -160,6 +189,8 @@ export default function SettingsWorkspace() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [profileDraft, setProfileDraft] = useState<ProfileDraft>(PROFILE_EMPTY)
   const [savingProfile, setSavingProfile] = useState(false)
+  const [sendVerificationBusy, setSendVerificationBusy] = useState(false)
+  const [liveStatus, setLiveStatus] = useState<"connecting" | "live" | "polling" | "error">("connecting")
 
   const [savedSettings, setSavedSettings] = useState<SettingsMap>({})
   const [draftSettings, setDraftSettings] = useState<SettingsMap>({})
@@ -176,8 +207,49 @@ export default function SettingsWorkspace() {
   const [sendResetLinkBusy, setSendResetLinkBusy] = useState(false)
   const [restartingSetup, setRestartingSetup] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const profileRef = useRef(profile)
+  const profileDraftRef = useRef(profileDraft)
+  const savedSettingsRef = useRef(savedSettings)
+  const draftSettingsRef = useRef(draftSettings)
+
+  useEffect(() => {
+    profileRef.current = profile
+  }, [profile])
+  useEffect(() => {
+    profileDraftRef.current = profileDraft
+  }, [profileDraft])
+  useEffect(() => {
+    savedSettingsRef.current = savedSettings
+  }, [savedSettings])
+  useEffect(() => {
+    draftSettingsRef.current = draftSettings
+  }, [draftSettings])
 
   useEffect(() => setMounted(true), [])
+
+  const applyLiveSnapshot = useCallback((snapshot: SettingsLiveSnapshot) => {
+    const nextProfile = snapshot.profile
+    const nextDraft = profileToDraft(nextProfile)
+    if (!profileDraftHasChanges(profileRef.current, profileDraftRef.current)) {
+      profileDraftRef.current = nextDraft
+      setProfileDraft(nextDraft)
+    }
+    profileRef.current = nextProfile
+    setProfile(nextProfile)
+
+    const previousSaved = savedSettingsRef.current
+    const previousDraft = draftSettingsRef.current
+    const mergedDraft = { ...previousDraft }
+    for (const key of SETTING_KEYS) {
+      if (JSON.stringify(previousDraft[key] ?? null) === JSON.stringify(previousSaved[key] ?? null)) {
+        mergedDraft[key] = snapshot.settings[key]
+      }
+    }
+    savedSettingsRef.current = snapshot.settings
+    draftSettingsRef.current = mergedDraft
+    setSavedSettings(snapshot.settings)
+    setDraftSettings(mergedDraft)
+  }, [])
 
   /* ------------------------------------------------------------- loading */
 
@@ -202,16 +274,7 @@ export default function SettingsWorkspace() {
         if (data?.success && data.profile) {
           const prof = data.profile as Profile
           setProfile(prof)
-          setProfileDraft({
-            name: prof.name ?? "",
-            jobTitle: prof.jobTitle ?? "",
-            department: prof.department ?? "",
-            location: prof.location ?? "",
-            bio: prof.bio ?? "",
-            avatar: prof.avatar ?? "",
-            language: prof.language ?? "en-US",
-            timezone: prof.timezone ?? "Africa/Nairobi",
-          })
+          setProfileDraft(profileToDraft(prof))
         }
       }
 
@@ -537,6 +600,29 @@ export default function SettingsWorkspace() {
     }
   }, [loadAll, profile, toast])
 
+  const sendEmailVerification = useCallback(async () => {
+    setSendVerificationBusy(true)
+    try {
+      const res = await fetch("/api/auth/email-verification/request", { method: "POST" })
+      const data = await readJson(res)
+      if (!res.ok || data.success !== true) {
+        throw new Error(String(data.message ?? `HTTP ${res.status}`))
+      }
+      toast({
+        title: "Verification link sent",
+        description: String(data.message ?? "Check your inbox for the confirmation link."),
+      })
+    } catch (error) {
+      toast({
+        title: "Could not send verification link",
+        description: error instanceof Error ? error.message : "Try again shortly.",
+        variant: "destructive",
+      })
+    } finally {
+      setSendVerificationBusy(false)
+    }
+  }, [toast])
+
   const uploadAvatar = useCallback(
     async (file: File) => {
       setUploading(true)
@@ -620,6 +706,7 @@ export default function SettingsWorkspace() {
 
   return (
     <div className={cn("space-y-6 pb-16", compact && "text-[13px]")}>
+      <SettingsLiveSync onSnapshot={applyLiveSnapshot} onStatus={setLiveStatus} />
       {/* 1 — header */}
       <div className="sticky top-0 z-10 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -820,10 +907,35 @@ export default function SettingsWorkspace() {
               <span>{memberSince}</span>
             </div>
             <p className="mt-3 rounded-md bg-muted/60 p-2 text-[11px] leading-relaxed text-muted-foreground">
-              The email address is the login identity and is intentionally not editable from this
-              page — changing it requires the verification flow, which this deployment does not
-              expose yet. Everything above is read live from <code>GET /api/user/profile</code>.
+              The email address is the login identity and is intentionally not editable here.
+              Confirming it is optional; dashboard access is not blocked while unverified.
             </p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/60 p-2">
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Profile and preferences sync:{" "}
+                <span className="font-medium text-foreground">
+                  {liveStatus === "live"
+                    ? "Live"
+                    : liveStatus === "polling"
+                      ? "Polling every 30 seconds"
+                      : liveStatus === "error"
+                        ? "Sync unavailable"
+                        : "Connecting"}
+                </span>
+              </p>
+              {!profile?.emailVerified ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void sendEmailVerification()}
+                  disabled={sendVerificationBusy || !profile?.email}
+                >
+                  <MailCheck className="mr-1.5 h-3.5 w-3.5" />
+                  {sendVerificationBusy ? "Sending…" : "Send verification link"}
+                </Button>
+              ) : null}
+            </div>
           </SectionCard>
 
           {/* 4 — preferences */}
@@ -910,7 +1022,7 @@ export default function SettingsWorkspace() {
                   <p className="text-[11px] text-muted-foreground">
                     {overview?.realtimeEnabled
                       ? "Neon Realtime is live in this deployment — your bell updates without polling."
-                      : "Realtime unavailable in this environment; the bell polls on refresh."}
+                      : "Realtime unavailable in this environment; the bell falls back to 30-second polling."}
                   </p>
                 </div>
                 <Switch checked={bool(draftSettings.notifyRealtime, true)} onCheckedChange={(c) => setSetting("notifyRealtime", c)} />

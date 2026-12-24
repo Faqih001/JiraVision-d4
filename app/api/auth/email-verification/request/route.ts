@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
-import { emailTemplate, EMAIL_FROM, sendEmail } from "@/lib/email"
-import { issueEmailVerificationToken } from "@/lib/auth/email-verification"
+import { emailTemplate, sendEmail } from "@/lib/email"
+import { clearEmailVerificationTokens, issueEmailVerificationToken } from "@/lib/auth/email-verification"
 import { createEmailVerificationToken } from "@/lib/auth/email-verification-token"
 import { SessionUnreachableError } from "@/lib/auth/session-state"
 import { getCurrentUser } from "@/lib/session"
@@ -33,10 +33,12 @@ export async function POST(request: Request) {
     )
   }
 
+  let tokenIssued = false
   try {
     const token = createEmailVerificationToken()
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)
     await issueEmailVerificationToken(user.id, user.email, token, expiresAt)
+    tokenIssued = true
 
     const baseUrl = new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000")
     const verificationUrl = new URL("/verify-email", baseUrl)
@@ -47,13 +49,13 @@ export async function POST(request: Request) {
       "This link expires in 24 hours. If you did not request it, you can ignore this message.",
     )
     const sent = await sendEmail({
-      from: EMAIL_FROM,
       to: user.email,
       subject: "Confirm your JiraVision email",
       html: `${email.html}<p><a href="${verificationUrl.toString().replace(/&/g, "&amp;")}">Confirm email address</a></p>`,
       text: `${email.text}\n\nConfirm your email address: ${verificationUrl.toString()}`,
     })
     if (!sent.ok) {
+      await clearEmailVerificationTokens(user.id)
       return NextResponse.json(
         { success: false, message: "The verification email could not be sent. Try again shortly." },
         { status: 502 },
@@ -63,6 +65,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, message: "Verification link sent. Check your inbox." })
   } catch (error) {
     console.error("Email verification request failed:", error)
+    if (tokenIssued) {
+      try {
+        await clearEmailVerificationTokens(user.id)
+      } catch (cleanupError) {
+        console.error("Could not remove unsent email verification token:", cleanupError)
+      }
+    }
     return NextResponse.json(
       { success: false, message: "Could not create or send a verification link. Try again shortly." },
       { status: 500 },

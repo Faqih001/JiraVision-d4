@@ -20,6 +20,10 @@ export async function issueEmailVerificationToken(
   })
 }
 
+export async function clearEmailVerificationTokens(userId: number): Promise<void> {
+  await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, userId))
+}
+
 export async function verifyEmailAddress(
   token: string,
   now = new Date(),
