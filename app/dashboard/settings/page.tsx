@@ -74,8 +74,8 @@ type Profile = {
   department?: string | null
   location?: string | null
   bio?: string | null
-  language?: string
-  timezone?: string
+  language?: string | null
+  timezone?: string | null
   emailVerified?: boolean
   createdAt?: string | null
 }

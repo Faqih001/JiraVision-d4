@@ -61,6 +61,9 @@ async function fetchSnapshot(): Promise<SettingsLiveSnapshot> {
     fetch("/api/user/profile", { cache: "no-store" }),
     fetch("/api/settings", { cache: "no-store" }),
   ])
+  if (profileResponse.status === 401 || settingsResponse.status === 401) {
+    throw new Error("AUTH_REQUIRED")
+  }
   if (!profileResponse.ok || !settingsResponse.ok) {
     throw new Error(`Settings refresh failed (${profileResponse.status}/${settingsResponse.status})`)
   }
@@ -96,7 +99,7 @@ function PollingSync({
         onStatus("polling")
       } catch (error) {
         if (cancelled) return
-        if (error instanceof Error && error.message.includes("(401/")) router.refresh()
+        if (error instanceof Error && error.message === "AUTH_REQUIRED") router.refresh()
         onStatus("error")
       }
     }
@@ -174,6 +177,7 @@ export function SettingsLiveSync({
   const [checked, setChecked] = useState(false)
   const [polling, setPolling] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -191,6 +195,10 @@ export function SettingsLiveSync({
         if (!cancelled) {
           setPolling(true)
           onStatus("polling")
+          retryTimer.current = setTimeout(() => {
+            retryTimer.current = null
+            setAttempt((value) => value + 1)
+          }, 30_000)
         }
       })
       .finally(() => {
@@ -198,6 +206,7 @@ export function SettingsLiveSync({
       })
     return () => {
       cancelled = true
+      if (retryTimer.current) clearTimeout(retryTimer.current)
     }
   }, [attempt, onStatus])
 
@@ -210,6 +219,12 @@ export function SettingsLiveSync({
     (status: LiveStatus) => {
       onStatus(status)
       setPolling(status === "error" || status === "polling")
+      if (status === "error" && !retryTimer.current) {
+        retryTimer.current = setTimeout(() => {
+          retryTimer.current = null
+          setAttempt((value) => value + 1)
+        }, 30_000)
+      }
     },
     [onStatus],
   )
