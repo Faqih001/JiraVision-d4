@@ -8,7 +8,7 @@
 import { createRealtime } from "@neon/realtime/server"
 import { drizzleAdapter } from "@neon/realtime-drizzle"
 import { desc, eq } from "drizzle-orm"
-import { notifications } from "@/drizzle/schema"
+import { notifications, users } from "@/drizzle/schema"
 import { db } from "@/lib/db"
 
 function createRealtimeServer() {
@@ -83,4 +83,35 @@ export async function sealNotificationsQuery(userId: number) {
   const realtime = getRealtimeServer()
   if (!realtime) return null
   return realtime.seal({ query: notificationsLiveQuery(userId) })
+}
+
+export function settingsLiveQuery(userId: number) {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      email_verified: users.emailVerified,
+      role: users.role,
+      avatar: users.avatar,
+      job_title: users.jobTitle,
+      department: users.department,
+      location: users.location,
+      bio: users.bio,
+      language: users.language,
+      timezone: users.timezone,
+      preferences: users.preferences,
+      created_at: users.createdAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1)
+}
+
+export type SettingsLiveRow = Awaited<ReturnType<typeof settingsLiveQuery>>[number]
+
+export async function sealSettingsQuery(userId: number) {
+  const realtime = getRealtimeServer()
+  if (!realtime) return null
+  return realtime.seal({ query: settingsLiveQuery(userId) })
 }

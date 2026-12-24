@@ -19,6 +19,8 @@ const BUDGETS: Record<string, Limit> = {
   "forgot-password": { max: 5, windowMs: HOUR },
   "reset-password": { max: 10, windowMs: HOUR },
   "verify-token": { max: 20, windowMs: HOUR },
+  "verify-email-request": { max: 3, windowMs: HOUR },
+  "verify-email-token": { max: 10, windowMs: HOUR },
 }
 
 /**
