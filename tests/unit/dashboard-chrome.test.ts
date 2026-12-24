@@ -83,7 +83,8 @@ describe("dashboard account menu", () => {
 describe("dashboard top bar", () => {
   // Matched by the cluster's own opening, not by its gap steps: the gaps are what tablet
   // tuning changes first.
-  const clusterOf = () => /flex items-center gap-2 sm:gap-2[^"]*">[\s\S]*?<\/header>/.exec(layout)
+  const clusterOf = () =>
+    /<div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-2\.5">[\s\S]*?<\/header>/.exec(layout)
 
   it("carries the theme switch, the language dropdown, the bell and the avatar", () => {
     const cluster = clusterOf()

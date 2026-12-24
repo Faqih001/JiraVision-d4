@@ -134,7 +134,7 @@ export default function AddSkillPage() {
                 <p className="text-[11px] text-destructive">That name is already used on one of your trees.</p>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="skill-level">Starting level</Label>
                 <Input id="skill-level" type="number" min={1} max={99} value={level} onChange={(e) => setLevel(e.target.value)} />
