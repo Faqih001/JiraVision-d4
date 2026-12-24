@@ -972,17 +972,17 @@ export default function IntegrationsWorkspace() {
                     connectedEntries.length === 1 && "xl:my-0 xl:flex xl:flex-1 xl:justify-center xl:gap-8",
                   )}
                 >
-                  <div className="flex justify-between gap-2">
+                  <div className={cn("flex justify-between gap-2", connectedEntries.length === 1 && "xl:flex-1")}>
                     <dt>Key config</dt>
                     <dd className="max-w-[60%] truncate text-right font-mono">
                       {maskUrl(entry.config.webhookUrl ?? entry.config.endpointUrl ?? entry.config.repoUrl ?? entry.config.siteUrl)}
                     </dd>
                   </div>
-                  <div className="flex justify-between">
+                  <div className={cn("flex justify-between", connectedEntries.length === 1 && "xl:flex-1")}>
                     <dt>Connected</dt>
                     <dd>{entry.connectedAt ? relativeTime(entry.connectedAt) : "unknown"}</dd>
                   </div>
-                  <div className="flex justify-between">
+                  <div className={cn("flex justify-between", connectedEntries.length === 1 && "xl:flex-1")}>
                     <dt>Last activity</dt>
                     <dd>{entry.lastSyncAt ? relativeTime(entry.lastSyncAt) : "—"}</dd>
                   </div>
