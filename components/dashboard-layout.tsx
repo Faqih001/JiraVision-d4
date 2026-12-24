@@ -594,11 +594,11 @@ export default function DashboardLayout({
   const activeNavItem = activeCategory?.items.find((item) => item.active)
 
   return (
-    <div className="jv-dashboard-shell flex h-screen gap-3 overflow-hidden p-3">
+    <div className="jv-dashboard-shell flex h-screen h-dvh gap-2 overflow-hidden p-2 sm:gap-3 sm:p-3">
       {/* Sidebar - Always visible on desktop, toggleable on mobile */}
       <aside
         className={cn(
-          "jv-dashboard-sidebar fixed inset-y-3 left-3 z-50 flex h-[calc(100vh-1.5rem)] shrink-0 flex-col rounded-[1.25rem] border transition-all duration-300 ease-in-out lg:relative lg:inset-auto lg:h-full",
+          "jv-dashboard-sidebar fixed inset-y-2 left-2 z-50 flex h-[calc(100vh-1rem)] h-[calc(100dvh-1rem)] shrink-0 flex-col rounded-[1.25rem] border transition-all duration-300 ease-in-out lg:relative lg:inset-auto lg:h-full",
           mobileSidebarOpen && sidebarUsesOverlay ? "w-[250px]" : sidebarCollapsed ? "w-[70px]" : "w-[250px]",
           mobileSidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
@@ -711,13 +711,18 @@ export default function DashboardLayout({
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={toggleMobileSidebar} aria-hidden="true" />
+        <button
+          type="button"
+          className="fixed inset-0 z-40 cursor-default bg-black/50 backdrop-blur-[2px] lg:hidden"
+          onClick={toggleMobileSidebar}
+          aria-label="Close navigation"
+        />
       )}
 
       {/* Main Content */}
-      <div className="jv-dashboard-main flex min-w-0 flex-1 flex-col gap-3 overflow-hidden">
+      <div className="jv-dashboard-main flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden sm:gap-3">
         {/* Top Navbar */}
-        <header className="jv-dashboard-header sticky top-0 z-30 flex h-16 items-center justify-between gap-3 rounded-[1.25rem] border px-3 sm:px-4 lg:px-5">
+        <header className="jv-dashboard-header sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 rounded-[1.25rem] border px-2.5 sm:gap-3 sm:px-4 lg:px-5">
           <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <TooltipProvider delayDuration={250}>
               <Tooltip>
@@ -764,8 +769,8 @@ export default function DashboardLayout({
               className={cn(
                 "jv-dashboard-search relative flex min-w-0 items-center transition-[width] duration-200",
                 searchFocused
-                  ? "w-[min(52vw,22rem)] sm:w-[min(42vw,25rem)] lg:w-[min(20vw,14rem)] xl:w-[min(30vw,22rem)]"
-                  : "w-[min(44vw,18rem)] sm:w-[min(34vw,20rem)] lg:w-[min(20vw,13rem)] xl:w-[min(34vw,20rem)]",
+                  ? "w-[min(48vw,22rem)] sm:w-[min(42vw,25rem)] lg:w-[min(20vw,14rem)] xl:w-[min(30vw,22rem)]"
+                  : "w-[min(40vw,18rem)] sm:w-[min(34vw,20rem)] lg:w-[min(20vw,13rem)] xl:w-[min(34vw,20rem)]",
               )}
             >
               <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
@@ -806,7 +811,7 @@ export default function DashboardLayout({
               </kbd>
             </form>
           </div>
-          <div className="flex items-center gap-2 sm:gap-2 lg:gap-2.5 shrink-0">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-2.5">
             {/*
               Tablet portrait (768-1023) is the tight row: the nav is a drawer so the bar has
               the whole viewport, but the language switch, assistant, bell and avatar all
@@ -853,7 +858,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Page Content */}
-        <main className="jv-dashboard-page min-w-0 flex-1 overflow-hidden rounded-[1.25rem] border bg-background shadow-sm">
+        <main className="jv-dashboard-page min-h-0 min-w-0 flex-1 overflow-hidden rounded-[1.25rem] border bg-background shadow-sm">
           <div
             className={cn(
               "h-full rounded-[1.25rem]",

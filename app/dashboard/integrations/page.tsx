@@ -937,15 +937,25 @@ export default function IntegrationsWorkspace() {
         {connectedEntries.length === 0 ? (
           <EmptyNote>Nothing connected yet. Pick an integration from the catalog below and connect it.</EmptyNote>
         ) : (
-          <div className={`${DASHBOARD_SECTION_GRID} md:grid-cols-2`}>
+          <div
+            className={`${DASHBOARD_SECTION_GRID} ${
+              connectedEntries.length === 1 ? "md:grid-cols-1" : "md:grid-cols-2 xl:grid-cols-3"
+            }`}
+          >
             {connectedEntries.map(({ def, entry }) => (
-              <div key={def.key} className="rounded-lg border p-3">
+              <div
+                key={def.key}
+                className={cn(
+                  "min-w-0 rounded-lg border p-3",
+                  connectedEntries.length === 1 && "xl:flex xl:items-center xl:justify-between xl:gap-8",
+                )}
+              >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <span className="flex h-8 w-8 items-center justify-center rounded-md bg-muted">
                       <def.icon className="h-4 w-4" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-medium">{def.name}</p>
                       <EffectBadge effect={def.effect} />
                     </div>
@@ -956,7 +966,12 @@ export default function IntegrationsWorkspace() {
                     aria-label={`Disconnect ${def.name}`}
                   />
                 </div>
-                <dl className="mt-3 space-y-1 text-xs text-muted-foreground">
+                <dl
+                  className={cn(
+                    "mt-3 space-y-1 text-xs text-muted-foreground",
+                    connectedEntries.length === 1 && "xl:my-0 xl:flex xl:flex-1 xl:justify-center xl:gap-8",
+                  )}
+                >
                   <div className="flex justify-between gap-2">
                     <dt>Key config</dt>
                     <dd className="max-w-[60%] truncate text-right font-mono">
@@ -972,7 +987,7 @@ export default function IntegrationsWorkspace() {
                     <dd>{entry.lastSyncAt ? relativeTime(entry.lastSyncAt) : "—"}</dd>
                   </div>
                 </dl>
-                <div className="mt-3 flex gap-2">
+                <div className={cn("mt-3 flex gap-2", connectedEntries.length === 1 && "xl:mt-0 xl:shrink-0")}>
                   <Button size="sm" variant="outline" className="gap-1.5" onClick={() => openConfigure(def)}>
                     <Settings2 className="h-3.5 w-3.5" />
                     Configure
@@ -1000,7 +1015,7 @@ export default function IntegrationsWorkspace() {
           icon={<Puzzle className="h-4 w-4 text-muted-foreground" />}
           action={<Badge variant="outline">{CATALOG.length} available</Badge>}
         >
-          <div className={`${DASHBOARD_SECTION_GRID} md:grid-cols-2 lg:grid-cols-3`}>
+          <div className={`${DASHBOARD_SECTION_GRID} md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4`}>
             {CATALOG.map((def) => {
               const entry = entries?.[def.key]
               const isConnected = entry?.connected === true
