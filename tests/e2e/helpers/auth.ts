@@ -20,7 +20,7 @@ export const TEST_USER = {
 export async function login(page: Page, email = TEST_USER.email, password = TEST_USER.password): Promise<void> {
   await page.goto("/login")
   await page.getByLabel(/email/i).fill(email)
-  await page.getByLabel(/password/i).fill(password)
+  await page.getByLabel("Password", { exact: true }).fill(password)
   await page.getByRole("button", { name: /sign in|log in/i }).click()
   // After login the app redirects to /dashboard — wait for the shell to render.
   await page.waitForURL("**/dashboard/**", { timeout: 15_000 })
